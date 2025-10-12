@@ -12,9 +12,6 @@ namespace Ambilab.Utils {
     /// <remarks>
     ///     This class manages sprite animations with features like looping, ping-pong, and one-time playback.
     ///     It handles frame timing and provides methods for rendering and updating the animation state.
-    ///     GD-43: Make core API methods public for external use
-    ///     GD-44: Expose AnimatedSpritePlayMode enum as public
-    ///     GD-45: Make AnimatedSpriteFrame public with factory methods
     /// </remarks>
     public sealed class AnimatedSprite {
 

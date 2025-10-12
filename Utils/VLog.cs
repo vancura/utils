@@ -15,8 +15,6 @@ namespace Ambilab.Utils {
     /// <remarks>
     ///     This class provides various logging methods with different severity levels and purposes.
     ///     Color-coded logs are only available in the Unity Editor; in builds, all logs use the default color.
-    ///     GD-49: Remove obsolete color-based methods (Purple, Green, Blue, Red)
-    ///     GD-50: Add conditional compilation attributes for build optimization
     /// </remarks>
     public static class VLog {
 

@@ -15,8 +15,6 @@ namespace Ambilab.Utils {
     ///     This class manages a list of audio assets and provides methods to load new assets
     ///     and play a random one.
     ///     It also handles proper unloading of assets when the instance is destroyed.
-    ///     GD-46: Make class public with pitch variation support
-    ///     GD-47: Implement IDisposable instead of relying on finalizer
     /// </remarks>
     sealed class RandomAudioAsset {
 

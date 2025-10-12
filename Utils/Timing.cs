@@ -7,7 +7,6 @@ namespace Ambilab.Utils {
     /// <remarks>
     ///     This static class defines various time-related constants used throughout the game.
     ///     All values are based on a fixed frame rate of 60 FPS.
-    ///     GD-48: Fix naming and calculation consistency for tick constants
     /// </remarks>
     public static class Timing {
 

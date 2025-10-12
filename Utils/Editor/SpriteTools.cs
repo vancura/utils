@@ -24,10 +24,6 @@ namespace Ambilab.Utils.Editor {
     /// <remarks>
     ///     This class contains methods for handling Aseprite files, converting them to Unity-compatible
     ///     sprites, and managing the sprite import process.
-    ///     GD-51: Add error handling to Aseprite process execution
-    ///     GD-52: Make Aseprite path configurable via EditorPrefs
-    ///     GD-53: Add progress bar for refresh operations
-    ///     GD-54: Fix file deletion without existence check
     /// </remarks>
     public static class SpriteTools {
 
