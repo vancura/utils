@@ -1,0 +1,16 @@
+{
+  "name": "Ambilab.Utils",
+  "rootNamespace": "Ambilab.Utils",
+  "references": [
+    "GUID:58d0af05148dc304a9bb579d3a20483f"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

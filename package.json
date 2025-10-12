@@ -1,0 +1,17 @@
+{
+    "name": "com.ambilab.utils",
+    "version": "1.0.0",
+    "displayName": "Utils",
+    "description": "Utils",
+    "license": "MIT",
+    "unity": "6000.2",
+    "unityRelease": "6f2",
+    "dependencies": {},
+    "keywords": [
+        "dev"
+    ],
+    "author": {
+        "name": "Václav Vančura",
+        "url": "https://codeberg.org/vancura"
+    }
+}
