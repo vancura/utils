@@ -162,6 +162,140 @@ namespace Ambilab.Utils.Editor {
 
 
         /// <summary>
+        ///     Creates a configured ProcessStartInfo for running Aseprite.
+        /// </summary>
+        /// <param name="arguments">The command-line arguments for Aseprite.</param>
+        /// <returns>A configured ProcessStartInfo object.</returns>
+        [JetBrains.Annotations.NotNull]
+        static ProcessStartInfo CreateAsepriteProcessStartInfo([JetBrains.Annotations.NotNull] string arguments) {
+            return new ProcessStartInfo {
+                WorkingDirectory = _workingPath,
+                FileName = _asepritePath,
+                Arguments = arguments,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardInput = true,
+                RedirectStandardError = true
+            };
+        }
+
+
+        /// <summary>
+        ///     Checks if the process output contains errors.
+        /// </summary>
+        /// <param name="exitCode">The process exit code.</param>
+        /// <param name="stdout">Standard output from the process.</param>
+        /// <param name="stderr">Standard error from the process.</param>
+        /// <returns>True if errors were detected, false otherwise.</returns>
+        static bool HasProcessErrors(int exitCode, [CanBeNull] string stdout, [CanBeNull] string stderr) {
+            return exitCode != 0 || !string.IsNullOrEmpty(stdout) && (stdout.Contains("Error") || stdout.Contains("error")) || !string.IsNullOrEmpty(stderr) && stderr.Length > 0;
+        }
+
+
+        /// <summary>
+        ///     Builds an error message from process output and reports it to the user.
+        /// </summary>
+        /// <param name="fileName">The name of the file being processed.</param>
+        /// <param name="exitCode">The process exit code.</param>
+        /// <param name="stdout">Standard output from the process.</param>
+        /// <param name="stderr">Standard error from the process.</param>
+        static void ReportProcessError([JetBrains.Annotations.NotNull] string fileName, int exitCode, [CanBeNull] string stdout, [CanBeNull] string stderr) {
+            string errorMsg = $"Aseprite failed to process file: {fileName}";
+
+            if (exitCode != 0) {
+                errorMsg += $"\nExit code: {exitCode}";
+            }
+
+            if (!string.IsNullOrEmpty(stderr)) {
+                errorMsg += $"\nStderr: {stderr}";
+            }
+
+            if (!string.IsNullOrEmpty(stdout) && (stdout.Contains("Error") || stdout.Contains("error"))) {
+                errorMsg += $"\nStdout: {stdout}";
+            }
+
+            VLog.Editor(errorMsg);
+            EditorUtility.DisplayDialog("Aseprite Process Error", errorMsg, "OK");
+        }
+
+
+        /// <summary>
+        ///     Executes an Aseprite process and captures its output.
+        /// </summary>
+        /// <param name="process">The process to execute.</param>
+        /// <param name="fileName">The name of the file being processed (for error reporting).</param>
+        /// <returns>A tuple containing exit code, stdout, stderr, and elapsed milliseconds.</returns>
+        static async Task<(int exitCode, string stdout, string stderr, long elapsedMs)> ExecuteAsepriteProcessAsync([JetBrains.Annotations.NotNull] Process process, [JetBrains.Annotations.NotNull] string fileName) {
+            var stopwatch = Stopwatch.StartNew();
+
+            // Attempt to start the process
+            if (!process.Start()) {
+                string errorMsg = $"Failed to start Aseprite process for file: {fileName}";
+                VLog.Editor(errorMsg);
+                EditorUtility.DisplayDialog("Aseprite Process Error", errorMsg, "OK");
+
+                return (-1, string.Empty, string.Empty, 0);
+            }
+
+            // Capture output for debugging.
+            string stdout = await process.StandardOutput.ReadToEndAsync();
+            string stderr = await process.StandardError.ReadToEndAsync();
+
+            await Task.Run(() => process.WaitForExit());
+            int exitCode = process.ExitCode;
+            stopwatch.Stop();
+
+            return (exitCode, stdout, stderr, stopwatch.ElapsedMilliseconds);
+        }
+
+
+        /// <summary>
+        ///     Executes Aseprite with the given arguments and handles all error checking and logging.
+        /// </summary>
+        /// <param name="ase">The aseprite file to process.</param>
+        /// <param name="arguments">Command-line arguments for Aseprite.</param>
+        /// <param name="processType">Type of processing (e.g., "animation", "slices") for logging.</param>
+        /// <returns>True if processing succeeded, false if it failed.</returns>
+        static async Task<bool> RunAsepriteWithLoggingAsync([CanBeNull] string ase, [JetBrains.Annotations.NotNull] string arguments, [JetBrains.Annotations.NotNull] string processType) {
+            string fn = Path.GetFileName(ase);
+
+            if (fn == null) {
+                return false;
+            }
+
+            var process = new Process { StartInfo = CreateAsepriteProcessStartInfo(arguments) };
+            var (exitCode, stdout, stderr, elapsedMs) = await ExecuteAsepriteProcessAsync(process, fn);
+
+            // Check if process failed to start
+            if (exitCode == -1) {
+                return false;
+            }
+
+            // Check for errors in stdout/stderr (Aseprite sometimes reports errors with exit code 0)
+            if (HasProcessErrors(exitCode, stdout, stderr)) {
+                ReportProcessError(fn, exitCode, stdout, stderr);
+                return false;
+            }
+
+            // Log any warnings from Aseprite (non-error output).
+            if (!string.IsNullOrEmpty(stderr)) {
+                VLog.Editor($"Aseprite stderr for {fn}: {stderr}");
+            }
+
+            if (!string.IsNullOrEmpty(stdout)) {
+                VLog.Editor($"Aseprite output for {fn}: {stdout}");
+            }
+
+#if DEBUG_IMPORTERS_SPRITES
+            VLog.Editor($"  ✓ {fn} ({processType}) in {elapsedMs}ms");
+#endif
+
+            return true;
+        }
+
+
+        /// <summary>
         ///     Processes animated aseprite files using the {tag} placeholder for frame output.
         /// </summary>
         /// <param name="ase">The aseprite file to process.</param>
@@ -173,52 +307,63 @@ namespace Ambilab.Utils.Editor {
         /// </remarks>
         /// <example>
         ///     <code lang="csharp">
-        ///     // Generates sprites next to source file
         ///     await ProcessAsepriteAnimationsAsync("Sprites/Player-anim.aseprite", "Sprites");
         ///     </code>
         /// </example>
         static async Task ProcessAsepriteAnimationsAsync([CanBeNull] string ase, [JetBrains.Annotations.NotNull] string sourcePath) {
+            try {
+                // Output directly to source path - {tag} placeholder already includes directory structure
+                string outputPath = Path.Combine(sourcePath, "{tag}1.png").Replace("\\", "/");
+                string arguments = $"-b \"{ase}\" --save-as \"{outputPath}\"";
+
+                await RunAsepriteWithLoggingAsync(ase, arguments, "animation");
+            }
+            catch (Exception ex) {
+                string fn = Path.GetFileName(ase);
+                string errorMsg = $"Exception while processing Aseprite file: {fn}\n{ex.Message}";
+                VLog.Editor($"{errorMsg}\n{ex.StackTrace}");
+                EditorUtility.DisplayDialog("Aseprite Process Error", errorMsg, "OK");
+            }
+        }
+
+
+        /// <summary>
+        ///     Handles flat image output when an Aseprite file has no slices.
+        /// </summary>
+        /// <param name="ase">The aseprite file that was processed.</param>
+        /// <param name="sourcePath">The source directory where the flat image should be organized.</param>
+        /// <remarks>
+        ///     When Aseprite processes a file with no slices, it outputs a single PNG to the working directory.
+        ///     This method moves that PNG into a subdirectory matching the source filename.
+        /// </remarks>
+        static void HandleFlatImageOutput([CanBeNull] string ase, [JetBrains.Annotations.NotNull] string sourcePath) {
+            // Check if any PNG files were generated in the working directory (indicates flat image)
+            string[] pngFiles = Directory.GetFiles(_workingPath, "*.png");
+
+            if (pngFiles.Length == 0) {
+                return;
+            }
+
             string fn = Path.GetFileName(ase);
-
-            // Execute Aseprite command line tool
-            // Output directly to source path - {tag} placeholder already includes directory structure
-            string outputPath = Path.Combine(sourcePath, "{tag}1.png").Replace("\\", "/");
-
-            var process = new Process {
-                StartInfo = new ProcessStartInfo {
-                    WorkingDirectory = _workingPath,
-                    FileName = _asepritePath,
-                    Arguments = $"-b \"{ase}\" --save-as \"{outputPath}\"",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardInput = true,
-                    RedirectStandardError = true
-                }
-            };
-
-            var stopwatch = Stopwatch.StartNew();
-            process.Start();
-
-            // Capture output for debugging.
-            string stdout = await process.StandardOutput.ReadToEndAsync();
-            string stderr = await process.StandardError.ReadToEndAsync();
-
-            await Task.Run(() => process.WaitForExit());
-            stopwatch.Stop();
-
-            // Log any errors from Aseprite.
-            if (!string.IsNullOrEmpty(stderr)) {
-                VLog.Editor($"Aseprite error for {fn}: {stderr}");
-            }
-
-            if (!string.IsNullOrEmpty(stdout)) {
-                VLog.Editor($"Aseprite output for {fn}: {stdout}");
-            }
+            string name = Path.GetFileNameWithoutExtension(ase);
 
 #if DEBUG_IMPORTERS_SPRITES
-            VLog.Editor($"  \u2713 {fn} (animation) in {stopwatch.ElapsedMilliseconds}ms");
+            VLog.Editor($"  ✓ {fn} (flat image)");
 #endif
+
+            // Create subdirectory and move flat image there
+            if (name != null) {
+                string outputSubdirectory = Path.Combine(sourcePath, name);
+                Directory.CreateDirectory(outputSubdirectory);
+
+                string destFileName = Path.Combine(outputSubdirectory, $"{name}.png");
+
+                if (File.Exists(destFileName)) {
+                    File.Delete(destFileName);
+                }
+
+                File.Move(pngFiles[0], destFileName);
+            }
         }
 
 
@@ -236,81 +381,29 @@ namespace Ambilab.Utils.Editor {
         /// </remarks>
         /// <example>
         ///     <code lang="csharp">
-        ///     // Generates sprites next to source file
         ///     await ProcessAsepriteSlicesAsync("Sprites/UI.aseprite", "Sprites");
         ///     </code>
         /// </example>
         static async Task ProcessAsepriteSlicesAsync([CanBeNull] string ase, [JetBrains.Annotations.NotNull] string sourcePath) {
-            string fn = Path.GetFileName(ase);
+            try {
+                // Output directly to source path - {slice} placeholder already includes directory structure
+                // For example: {slice} expands to "DevUI/TimingChartButtonOff" from slice name "DevUI/TimingChartButtonOff"
+                string outputPath = Path.Combine(sourcePath, "{slice}.png").Replace("\\", "/");
+                string arguments = $"-b -split-slices \"{ase}\" --save-as \"{outputPath}\"";
 
-            // Execute Aseprite command line tool
-            // Output directly to source path - {slice} placeholder already includes directory structure
-            // For example: {slice} expands to "DevUI/TimingChartButtonOff" from slice name "DevUI/TimingChartButtonOff"
-            string outputPath = Path.Combine(sourcePath, "{slice}.png").Replace("\\", "/");
+                bool success = await RunAsepriteWithLoggingAsync(ase, arguments, "slices");
 
-            var process = new Process {
-                StartInfo = new ProcessStartInfo {
-                    WorkingDirectory = _workingPath,
-                    FileName = _asepritePath,
-                    Arguments = $"-b -split-slices \"{ase}\" --save-as \"{outputPath}\"",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardInput = true,
-                    RedirectStandardError = true
-                }
-            };
-
-            var stopwatch = Stopwatch.StartNew();
-            process.Start();
-
-            // Capture output for debugging.
-            string stdout = await process.StandardOutput.ReadToEndAsync();
-            string stderr = await process.StandardError.ReadToEndAsync();
-
-            await Task.Run(() => process.WaitForExit());
-
-            // Log any errors from Aseprite.
-            if (!string.IsNullOrEmpty(stderr)) {
-                VLog.Editor($"Aseprite error for {fn}: {stderr}");
-            }
-
-            if (!string.IsNullOrEmpty(stdout)) {
-                VLog.Editor($"Aseprite output for {fn}: {stdout}");
-            }
-
-            // If no slices in Aseprite file, treat as a flat document.
-            string[] f = Directory.GetFiles(_workingPath, "*.png");
-
-            if (f.Length > 0) {
-#if DEBUG_IMPORTERS_SPRITES
-                VLog.Editor($"  \u2713 {fn} (flat image)");
-#endif
-
-                string name = Path.GetFileNameWithoutExtension(ase);
-
-                // Create subdirectory and move flat image there.
-                if (name != null) {
-                    string outputSubdirectory = Path.Combine(sourcePath, name);
-
-                    Directory.CreateDirectory(outputSubdirectory);
-
-                    string destFileName = Path.Combine(outputSubdirectory, $"{name}.png");
-
-                    if (File.Exists(destFileName)) {
-                        File.Delete(destFileName);
-                    }
-
-                    File.Move(f[0], destFileName);
-                }
-                else {
-                    VLog.Editor($"Cannot process flat image from '{ase}' - unable to determine output directory name");
+                // Handle flat image output if no slices were found (only if processing succeeded)
+                if (success) {
+                    HandleFlatImageOutput(ase, sourcePath);
                 }
             }
-
-#if DEBUG_IMPORTERS_SPRITES
-            VLog.Editor($"  \u2713 {fn} (slices) in {stopwatch.ElapsedMilliseconds}ms");
-#endif
+            catch (Exception ex) {
+                string fn = Path.GetFileName(ase);
+                string errorMsg = $"Exception while processing Aseprite file: {fn}\n{ex.Message}";
+                VLog.Editor($"{errorMsg}\n{ex.StackTrace}");
+                EditorUtility.DisplayDialog("Aseprite Process Error", errorMsg, "OK");
+            }
         }
 
 
@@ -383,7 +476,7 @@ namespace Ambilab.Utils.Editor {
         ///         - All installed Unity packages containing Sprites directories
         ///     </para>
         ///     <para>
-        ///         After processing, reimports all affected .sp sprite pack files to update Unity's asset database.
+        ///         After processing, re-imports all affected .sp sprite pack files to update Unity's asset database.
         ///     </para>
         /// </remarks>
         [MenuItem("Tools/Refresh Sprites %&l", false)]
@@ -407,7 +500,7 @@ namespace Ambilab.Utils.Editor {
                     await ProcessInputPathAsync(pathPair);
                 }
 
-                // Reimport assets for each target path.
+                // Re-import assets for each target path.
                 foreach (var pathPair in pathPairs) {
                     ReimportAssets(pathPair);
                 }
@@ -421,7 +514,7 @@ namespace Ambilab.Utils.Editor {
 
 
         /// <summary>
-        ///     Reimports all the assets in the target sprite path.
+        ///     Re-imports all the assets in the target sprite path.
         /// </summary>
         /// <param name="pathPair">The sprite path pair containing target path and package information.</param>
         [SuppressMessage("ReSharper", "LoopCanBeConvertedToQuery")]
@@ -431,7 +524,7 @@ namespace Ambilab.Utils.Editor {
             // Check if target directory exists.
             if (!Directory.Exists(targetPath)) {
 #if DEBUG_IMPORTERS_SPRITES
-                VLog.Editor($"Target directory '{targetPath}' does not exist, skipping reimport");
+                VLog.Editor($"Target directory '{targetPath}' does not exist, skipping re-import");
 #endif
 
                 return;
@@ -448,14 +541,14 @@ namespace Ambilab.Utils.Editor {
 
             if (files.Count == 0) {
 #if DEBUG_IMPORTERS_SPRITES
-                VLog.Editor($"No '*.sp' files found in '{targetPath}'");
+                VLog.Editor($"No '*.sp' files found in '{targetPath}'; skipping re-import");
 #endif
 
                 return;
             }
 
 #if DEBUG_IMPORTERS_SPRITES
-            VLog.Editor($"Reimporting assets in '{targetPath}'...");
+            VLog.Editor($"Re-importing assets in '{targetPath}'...");
 #endif
 
             foreach (string sp in files) {
