@@ -7,7 +7,6 @@ using UnityEngine;
 namespace Ambilab.Utils.Editor {
 
 
-    /// <inheritdoc />
     /// <summary>
     ///     Utility class to toggle the “Play In Background” setting in Unity Editor.
     /// </summary>
@@ -16,7 +15,7 @@ namespace Ambilab.Utils.Editor {
     ///     running when the Unity Editor window is not in focus.
     /// </remarks>
     [InitializeOnLoad]
-    public class PlayInBackground : MonoBehaviour {
+    public static class PlayInBackground {
 
 
         /// <summary>
