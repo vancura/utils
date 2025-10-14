@@ -1,12 +1,14 @@
+// ReSharper disable UnusedMember.Global
+
+
 using System;
 using System.Collections.Generic;
 using JetBrains.Annotations;
 using Random = UnityEngine.Random;
 
 
-namespace Ambilab.Utils {
-
-
+namespace Ambilab.Utils
+{
     /// <summary>
     ///     Represents a collection of random audio assets.
     ///     Allows loading multiple audio clips and playing a random clip from the collection.
@@ -16,13 +18,12 @@ namespace Ambilab.Utils {
     ///     and play a random one.
     ///     It also handles proper unloading of assets when the instance is destroyed.
     /// </remarks>
-    sealed class RandomAudioAsset {
-
-
+    internal sealed class RandomAudioAsset
+    {
         /// <summary>
         ///     The list of loaded audio assets.
         /// </summary>
-        List<AudioAsset> _audioAssets;
+        private List<AudioAsset> audioAssets;
 
 
         /// <summary>
@@ -35,20 +36,24 @@ namespace Ambilab.Utils {
         ///     However, it is generally better to explicitly call a dispose method
         ///     (if implemented) rather than relying on the finalizer.
         /// </remarks>
-        ~RandomAudioAsset() {
+        ~RandomAudioAsset()
+        {
             // Remove all audio clips from the list.
-            if (_audioAssets == null) {
+            if (audioAssets == null)
+            {
                 VLog.Warning("Audio assets were already unloaded");
             }
-            else {
-                foreach (var audioAsset in _audioAssets) {
+            else
+            {
+                foreach (var audioAsset in audioAssets)
+                {
                     audioAsset.Unload();
                 }
 
-                _audioAssets.Clear();
+                audioAssets.Clear();
             }
 
-            _audioAssets = null;
+            audioAssets = null;
         }
 
 
@@ -63,18 +68,20 @@ namespace Ambilab.Utils {
         ///     This method is not thread-safe. Ensure that all loading operations
         ///     are performed on the main thread or properly synchronized.
         /// </remarks>
-        internal void Load([NotNull] string path) {
-            if (path == null) {
+        internal void Load([NotNull] string path)
+        {
+            if (path == null)
+            {
                 throw new ArgumentNullException(nameof(path));
             }
 
-            _audioAssets ??= new List<AudioAsset>();
+            audioAssets ??= new List<AudioAsset>();
 
             var audioAsset = new AudioAsset();
 
             audioAsset.Load(path);
 
-            _audioAssets.Add(audioAsset);
+            audioAssets.Add(audioAsset);
         }
 
 
@@ -88,14 +95,14 @@ namespace Ambilab.Utils {
         ///     suitable for all randomization needs.
         ///     Consider using a different randomization method if a more controlled distribution is required.
         /// </remarks>
-        internal void RandomPlay(float volume) {
-            if (_audioAssets == null) {
+        internal void RandomPlay(float volume)
+        {
+            if (audioAssets == null)
+            {
                 return; // no audio assets to play
             }
 
-            RB.SoundPlay(_audioAssets[Random.Range(0, _audioAssets.Count)], volume);
+            RB.SoundPlay(audioAssets[Random.Range(0, audioAssets.Count)], volume);
         }
     }
-
-
 }
