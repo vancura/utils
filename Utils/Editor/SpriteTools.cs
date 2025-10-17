@@ -11,10 +11,6 @@ using UnityEngine;
 using PackageInfo = UnityEditor.PackageManager.PackageInfo;
 
 
-// Note: This file uses conditional compilation with DEBUG_IMPORTERS_SPRITES.
-// When defined, it enables additional debug logging for sprite import operations.
-
-
 namespace Ambilab.Utils.Editor
 {
     /// <summary>
@@ -34,6 +30,10 @@ namespace Ambilab.Utils.Editor
     ///     <para>
     ///         Readonly packages (e.g., packages imported via git:) are automatically skipped during sprite
     ///         regeneration, relying on already-committed sprite assets instead.
+    ///     </para>
+    ///     <para>
+    ///         Note: This file uses conditional compilation with DEBUG_IMPORTERS_SPRITES.
+    ///         When defined, it enables additional debug logging for sprite import operations.
     ///     </para>
     /// </remarks>
     public static class SpriteTools
@@ -72,9 +72,7 @@ namespace Ambilab.Utils.Editor
             var mainTargetPath = Path.Combine(normalizedRoot, "Assets", "Resources", "Sprites");
 
             if (Directory.Exists(mainSpritesPath))
-            {
                 pathPairs.Add(new SpritePathPair(mainSpritesPath, mainTargetPath, "Main Project"));
-            }
 
             // Discover all installed packages using PackageManager API
             // ReSharper disable once LoopCanBeConvertedToQuery
@@ -84,9 +82,7 @@ namespace Ambilab.Utils.Editor
                 var packageSpritesPath = Path.Combine(package.resolvedPath, "Sprites");
 
                 if (!Directory.Exists(packageSpritesPath))
-                {
-                    continue; // Skip packages without Sprites directory
-                }
+                    continue; // skip packages without Sprites directory
 
                 // For packages, target is within the package's Resources directory (absolute path)
                 var packageTargetPath = Path.Combine(package.resolvedPath, "Resources", "Sprites");
@@ -223,24 +219,18 @@ namespace Ambilab.Utils.Editor
         private static void ReportProcessError([JetBrains.Annotations.NotNull] string fileName, int exitCode,
             [CanBeNull] string stdout, [CanBeNull] string stderr)
         {
-            var errorMsg = $"Aseprite failed to process file: {fileName}";
+            var errorMsg = $"SpriteTools: Aseprite failed to process file: {fileName}";
 
             if (exitCode != 0)
-            {
                 errorMsg += $"\nExit code: {exitCode}";
-            }
 
             if (!string.IsNullOrEmpty(stderr))
-            {
                 errorMsg += $"\nStderr: {stderr}";
-            }
 
             if (!string.IsNullOrEmpty(stdout) && (stdout.Contains("Error") || stdout.Contains("error")))
-            {
                 errorMsg += $"\nStdout: {stdout}";
-            }
 
-            VLog.Editor(errorMsg);
+            VLog.Error(errorMsg);
             EditorUtility.DisplayDialog("Aseprite Process Error", errorMsg, "OK");
         }
 
@@ -260,8 +250,9 @@ namespace Ambilab.Utils.Editor
             // Attempt to start the process
             if (!process.Start())
             {
-                var errorMsg = $"Failed to start Aseprite process for file: {fileName}";
-                VLog.Editor(errorMsg);
+                var errorMsg = $"SpriteTools: Failed to start Aseprite process for file: {fileName}";
+
+                VLog.Error(errorMsg);
                 EditorUtility.DisplayDialog("Aseprite Process Error", errorMsg, "OK");
 
                 return (-1, string.Empty, string.Empty, 0);
@@ -292,18 +283,14 @@ namespace Ambilab.Utils.Editor
             var fn = Path.GetFileName(ase);
 
             if (fn == null)
-            {
                 return false;
-            }
 
             var process = new Process { StartInfo = CreateAsepriteProcessStartInfo(arguments) };
             var (exitCode, stdout, stderr, elapsedMs) = await ExecuteAsepriteProcessAsync(process, fn);
 
             // Check if process failed to start
             if (exitCode == -1)
-            {
                 return false;
-            }
 
             // Check for errors in stdout/stderr (Aseprite sometimes reports errors with exit code 0)
             if (HasProcessErrors(exitCode, stdout, stderr))
@@ -314,17 +301,13 @@ namespace Ambilab.Utils.Editor
 
             // Log any warnings from Aseprite (non-error output)
             if (!string.IsNullOrEmpty(stderr))
-            {
-                VLog.Editor($"Aseprite stderr for {fn}: {stderr}");
-            }
+                VLog.Error($"SpriteTools: Aseprite stderr for {fn}: {stderr}");
 
             if (!string.IsNullOrEmpty(stdout))
-            {
-                VLog.Editor($"Aseprite output for {fn}: {stdout}");
-            }
+                VLog.Error($"SpriteTools: Aseprite output for {fn}: {stdout}");
 
 #if DEBUG_IMPORTERS_SPRITES
-            VLog.Editor($"  ✓ {fn} ({processType}) in {elapsedMs}ms");
+            VLog.EditorDetail($"        \u2713 {fn} ({processType}) in {elapsedMs}ms");
 #endif
 
             return true;
@@ -360,8 +343,9 @@ namespace Ambilab.Utils.Editor
             catch (Exception ex)
             {
                 var fn = Path.GetFileName(ase);
-                var errorMsg = $"Exception while processing Aseprite file: {fn}\n{ex.Message}";
-                VLog.Editor($"{errorMsg}\n{ex.StackTrace}");
+                var errorMsg = $"SpriteTools: Exception while processing Aseprite file: {fn}\n{ex.Message}";
+
+                VLog.Error($"{errorMsg}\n{ex.StackTrace}");
                 EditorUtility.DisplayDialog("Aseprite Process Error", errorMsg, "OK");
             }
         }
@@ -383,15 +367,13 @@ namespace Ambilab.Utils.Editor
             var pngFiles = Directory.GetFiles(_workingPath, "*.png");
 
             if (pngFiles.Length == 0)
-            {
                 return;
-            }
 
             var fn = Path.GetFileName(ase);
             var name = Path.GetFileNameWithoutExtension(ase);
 
 #if DEBUG_IMPORTERS_SPRITES
-            VLog.Editor($"  ✓ {fn} (flat image)");
+            VLog.EditorDetail($"        \u2713 {fn} (flat image)");
 #endif
 
             // Create subdirectory and move flat image there
@@ -403,9 +385,7 @@ namespace Ambilab.Utils.Editor
             var destFileName = Path.Combine(outputSubdirectory, $"{name}.png");
 
             if (File.Exists(destFileName))
-            {
                 File.Delete(destFileName);
-            }
 
             File.Move(pngFiles[0], destFileName);
         }
@@ -448,8 +428,9 @@ namespace Ambilab.Utils.Editor
             catch (Exception ex)
             {
                 var fn = Path.GetFileName(ase);
-                var errorMsg = $"Exception while processing Aseprite file: {fn}\n{ex.Message}";
-                VLog.Editor($"{errorMsg}\n{ex.StackTrace}");
+                var errorMsg = $"SpriteTools: Exception while processing Aseprite file: {fn}\n{ex.Message}";
+
+                VLog.Error($"{errorMsg}\n{ex.StackTrace}");
                 EditorUtility.DisplayDialog("Aseprite Process Error", errorMsg, "OK");
             }
         }
@@ -473,7 +454,8 @@ namespace Ambilab.Utils.Editor
             if (!IsDirectoryWritable(_workingPath))
             {
 #if DEBUG_IMPORTERS_SPRITES
-                VLog.Editor($"Skipping '{pathPair.PackageName}' - directory is readonly (sprites already committed)");
+                VLog.EditorDetail(
+                    $"    Skipping '{pathPair.PackageName}' - directory is readonly (sprites already committed)");
 #endif
                 return;
             }
@@ -483,7 +465,7 @@ namespace Ambilab.Utils.Editor
             if (files.Count == 0)
             {
 #if DEBUG_IMPORTERS_SPRITES
-                VLog.Editor($"No '*.aseprite' files found in '{pathPair.PackageName}' Sprites directory");
+                VLog.EditorDetail($"    No '*.aseprite' files found in '{pathPair.PackageName}' Sprites directory");
 #endif
 
                 return;
@@ -493,27 +475,23 @@ namespace Ambilab.Utils.Editor
 
             if (_asepritePath == null)
             {
-                VLog.Editor(
+                VLog.Error(
                     $"Aseprite executable cannot be found at these locations:\n{string.Join("\n", asepritePaths)}");
 
                 return;
             }
 
 #if DEBUG_IMPORTERS_SPRITES
-            VLog.Editor($"Processing Aseprite files in '{pathPair.PackageName}' ({_workingPath})...");
+            VLog.EditorDetail($"    Processing Aseprite files in '{pathPair.PackageName}' ({_workingPath})...");
 #endif
 
             // Process each Aseprite file
             foreach (var ase in files.Where(static ase => ase != null))
             {
                 if (ase.EndsWith("-anim.aseprite", StringComparison.Ordinal))
-                {
                     await ProcessAsepriteAnimationsAsync(ase, pathPair.SourcePath);
-                }
                 else
-                {
                     await ProcessAsepriteSlicesAsync(ase, pathPair.SourcePath);
-                }
             }
         }
 
@@ -542,36 +520,41 @@ namespace Ambilab.Utils.Editor
             {
                 VLog.Editor("Refreshing sprites...");
 
+                // Begin batch processing to prevent multiple hot reload triggers
+                AssetChangeDetector.BeginBatchProcessing();
+
                 // Discover all sprite paths in the project and packages
                 var pathPairs = DiscoverSpritePaths();
 
                 if (pathPairs.Count == 0)
                 {
-                    VLog.Editor("No Sprites directories found in project or packages");
+                    VLog.Warning("No Sprites directories found in project or packages");
 
                     return;
                 }
 
-                VLog.Editor(
-                    $"Found {pathPairs.Count} sprite source(s): {string.Join(", ", pathPairs.Select(static p => p.PackageName))}");
+                VLog.EditorDetail(
+                    $"    Found {pathPairs.Count} sprite source(s): {string.Join(", ", pathPairs.Select(static p => p.PackageName))}");
 
                 // Process each sprite path pair
                 foreach (var pathPair in pathPairs)
-                {
                     await ProcessInputPathAsync(pathPair);
-                }
 
                 // Re-import assets for each target path
                 foreach (var pathPair in pathPairs)
-                {
                     ReimportAssets(pathPair);
-                }
+
+                // End batch processing and trigger single hot reload
+                AssetChangeDetector.EndBatchProcessing();
 
                 VLog.Editor("Sprite refresh done");
             }
             catch (Exception e)
             {
-                VLog.Editor($"Sprite refresh failed: {e.Message}");
+                VLog.Error($"Sprite refresh failed: {e.Message}");
+
+                // Ensure batch processing is ended even if an error occurs
+                AssetChangeDetector.EndBatchProcessing();
             }
         }
 
@@ -588,7 +571,7 @@ namespace Ambilab.Utils.Editor
             if (!Directory.Exists(targetPath))
             {
 #if DEBUG_IMPORTERS_SPRITES
-                VLog.Editor($"Target directory '{targetPath}' does not exist, skipping re-import");
+                VLog.Warning($"Target directory '{targetPath}' does not exist, skipping re-import");
 #endif
 
                 return;
@@ -598,24 +581,20 @@ namespace Ambilab.Utils.Editor
             var files = new List<string>();
 
             foreach (var file in Directory.EnumerateFiles(targetPath))
-            {
                 if (file != null && file.ToLower().EndsWith("sp", StringComparison.Ordinal))
-                {
                     files.Add(file);
-                }
-            }
 
             if (files.Count == 0)
             {
 #if DEBUG_IMPORTERS_SPRITES
-                VLog.Editor($"No '*.sp' files found in '{targetPath}'; skipping re-import");
+                VLog.Warning($"No '*.sp' files found in '{targetPath}'; skipping re-import");
 #endif
 
                 return;
             }
 
 #if DEBUG_IMPORTERS_SPRITES
-            VLog.Editor($"Re-importing assets in '{targetPath}'...");
+            VLog.EditorDetail($"    Re-importing assets in '{targetPath}'...");
 #endif
 
             foreach (var sp in files)
@@ -624,7 +603,7 @@ namespace Ambilab.Utils.Editor
                 var unityPath = ConvertToUnityPath(sp, pathPair.PackageId);
 
 #if DEBUG_IMPORTERS_SPRITES
-                VLog.Editor($"  \u2713 {Path.GetFileName(sp)} -> {unityPath}");
+                VLog.EditorDetail($"    \u2713 {Path.GetFileName(sp)} -> {unityPath}");
 #endif
 
                 AssetDatabase.ImportAsset(unityPath, ImportAssetOptions.ForceUpdate);
