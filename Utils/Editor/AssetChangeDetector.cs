@@ -10,7 +10,7 @@ using UnityEditor;
 using Ambilab.ProjectDobromilVajgl.Assets.Scripts.Systems;
 
 
-namespace Ambilab.Utils.Editor.Editor
+namespace Ambilab.Utils.Editor
 {
     /// <summary>
     ///     Detects changes to sprite assets and triggers hot reload for sprite packs.

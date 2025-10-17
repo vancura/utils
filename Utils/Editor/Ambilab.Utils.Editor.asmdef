@@ -1,6 +1,6 @@
 {
   "name": "Ambilab.Utils.Editor",
-  "rootNamespace": "Ambilab.Utils.Editor",
+  "rootNamespace": "Ambilab.Utils",
   "references": [
     "GUID:cae804ac092c24f4ca29dfcb439c1163",
     "GUID:14b8151b77314545a9c36ef9c0982d89",
