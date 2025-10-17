@@ -133,6 +133,18 @@ namespace Ambilab.Utils
         }
 
 
+        public static void EditorDetail<T>([NotNull] T line)
+        {
+#if UNITY_EDITOR
+            var c = DimColor;
+#else
+            string c = default;
+#endif
+
+            LogMessage(line, LogType.Log, c);
+        }
+
+
         /// <summary>
         ///     Log something as a fatal error.
         /// </summary>
@@ -208,31 +220,42 @@ namespace Ambilab.Utils
         // Light colors are used in the light theme, dark colors in the dark theme
         private const string PurpleLightColor = "724972";
         private const string PurpleDarkColor = "bd94bd";
+
         private const string ThistleLightColor = "90319f";
         private const string ThistleDarkColor = "db7cea";
+
         private const string RaspberryLightColor = "c62451";
         private const string RaspberryDarkColor = "ff799e";
 
         private const string GreenLightColor = "3b643b";
         private const string GreenDarkColor = "94bd94";
+
         private const string PistachioLightColor = "40721f";
         private const string PistachioDarkColor = "8bbd6a";
+
         private const string EmeraldLightColor = "138247";
         private const string EmeraldDarkColor = "5ecd92";
 
         private const string BlueLightColor = "53607c";
         private const string BlueDarkColor = "94a1bd";
+
         private const string PeriwinkleLightColor = "514cba";
         private const string PeriwinkleDarkColor = "9e99ff";
+
         private const string SapphireLightColor = "355ea9";
         private const string SapphireDarkColor = "80a9f4";
 
         private const string RedLightColor = "7c5353";
         private const string RedDarkColor = "bd9494";
+
         private const string TerracottaLightColor = "a73c27";
         private const string TerracottaDarkColor = "f28772";
+
         private const string FawnLightColor = "7e5225";
         private const string FawnDarkColor = "c99d70";
+
+        private const string DimLightColor = "535353";
+        private const string DimDarkColor = "949494";
 
 
         // Color property getters
@@ -286,6 +309,8 @@ namespace Ambilab.Utils
 
 
         [NotNull] private static string FawnColor => EditorGUIUtility.isProSkin ? FawnDarkColor : FawnLightColor;
+
+        [NotNull] private static string DimColor => EditorGUIUtility.isProSkin ? DimDarkColor : DimLightColor;
 #endif
     }
 }
