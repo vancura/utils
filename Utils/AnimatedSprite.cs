@@ -206,6 +206,7 @@ namespace Ambilab.Utils
         /// <returns>
         ///     The sprite to be displayed.
         /// </returns>
+        [CanBeNull]
         private PackedSpriteID? GetSprite()
         {
             return frames != null && frameIdx >= 0 && frameIdx < frames.Count ? frames[frameIdx].SpriteID : null;
@@ -218,6 +219,7 @@ namespace Ambilab.Utils
         /// <returns>
         ///     The ID of the packed sprite to render, or <c>null</c> if no frames to render from.
         /// </returns>
+        [CanBeNull]
         private PackedSpriteID? GetSpriteToRender()
         {
             if (frames == null || frames.Count == 0)
