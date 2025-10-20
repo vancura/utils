@@ -59,9 +59,7 @@ namespace Ambilab.Utils
             get
             {
                 lock (@lock)
-                {
                     return count;
-                }
             }
         }
 
@@ -89,20 +87,20 @@ namespace Ambilab.Utils
                 head = (head + 1) % Capacity;
 
                 if (count < Capacity)
-                {
                     count++;
-                }
             }
         }
 
 
         /// <summary>
         ///     Gets an enumerable collection of all items in the ring buffer in chronological order.
-        ///     The enumeration is performed without creating additional allocations.
         /// </summary>
         /// <returns>An enumerable collection of items in the buffer.</returns>
         /// <remarks>
-        ///     This method provides zero-allocation enumeration by yielding items directly from the internal array.
+        ///     ⚠️ ALLOCATION WARNING: This method uses yield return, which creates an enumerator allocation.
+        ///     For performance-critical code (e.g., per-frame operations), use <see cref="ForEach" /> instead,
+        ///     which provides zero-allocation iteration.
+        ///
         ///     The enumeration is performed on a snapshot of the buffer state at the time of the call.
         /// </remarks>
         [NotNull]
@@ -111,17 +109,13 @@ namespace Ambilab.Utils
             lock (@lock)
             {
                 if (count == 0)
-                {
                     yield break;
-                }
 
                 if (count < Capacity)
                 {
                     // Buffer not yet full, iterate from 0 to count
                     for (var i = 0; i < count; i++)
-                    {
                         yield return buffer[i];
-                    }
                 }
                 else
                 {
@@ -130,6 +124,51 @@ namespace Ambilab.Utils
                     {
                         var index = (head + i) % Capacity;
                         yield return buffer[index];
+                    }
+                }
+            }
+        }
+
+
+        /// <summary>
+        ///     Iterates through all items in the ring buffer in chronological order
+        ///     using a zero-allocation callback pattern.
+        /// </summary>
+        /// <param name="action">The action to perform on each item in the buffer.</param>
+        /// <exception cref="ArgumentNullException">Thrown when action is null.</exception>
+        /// <remarks>
+        ///     This method provides zero-allocation iteration by directly invoking the provided action
+        ///     on each item in the buffer, without creating enumerator objects.
+        ///
+        ///     Prefer this method over <see cref="GetItems" /> for performance-critical code,
+        ///     such as per-frame operations in render loops.
+        ///
+        ///     The iteration is performed while holding the internal lock, ensuring thread safety
+        ///     but also meaning the action should execute quickly to avoid blocking other threads.
+        /// </remarks>
+        public void ForEach([NotNull] Action<T> action)
+        {
+            if (action == null)
+                throw new ArgumentNullException(nameof(action));
+
+            lock (@lock)
+            {
+                if (count == 0)
+                    return;
+
+                if (count < Capacity)
+                {
+                    // Buffer not yet full, iterate from 0 to count
+                    for (var i = 0; i < count; i++)
+                        action(buffer[i]);
+                }
+                else
+                {
+                    // Buffer is full, iterate from head (oldest) to head-1 (newest)
+                    for (var i = 0; i < Capacity; i++)
+                    {
+                        var index = (head + i) % Capacity;
+                        action(buffer[index]);
                     }
                 }
             }
