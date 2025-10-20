@@ -10,6 +10,23 @@ namespace Ambilab.Utils
     ///     Simple main thread dispatcher for Unity.
     ///     This class is used to dispatch actions to the main thread.
     /// </summary>
+    /// <remarks>
+    ///     ⚠️ SPECIAL NON-RETROBLIT CLASS ⚠️
+    ///
+    ///     This class intentionally deviates from RetroBlit architectural patterns.
+    ///     It MUST inherit from MonoBehaviour to provide Unity threading capabilities.
+    ///
+    ///     DO NOT refactor this class to match RetroBlit patterns:
+    ///     - DO NOT convert to plain C# class
+    ///     - DO NOT remove MonoBehaviour inheritance
+    ///     - DO NOT convert to lazy singleton pattern
+    ///
+    ///     This class provides thread-safe operation queuing from background threads
+    ///     to Unity's main thread, which requires MonoBehaviour lifecycle integration.
+    ///
+    ///     For all other game systems, follow RetroBlit patterns documented in
+    ///     RETROBLIT_BEST_PRACTICES.md and CLAUDE.md.
+    /// </remarks>
     [SuppressMessage("ReSharper", "UnusedMember.Global")]
     [SuppressMessage("ReSharper", "UnusedMember.Local")]
     public class MainThreadDispatcher : MonoBehaviour
@@ -25,7 +42,7 @@ namespace Ambilab.Utils
         });
 
 
-        private readonly Queue<Action> _executionQueue = new();
+        private readonly Queue<Action> executionQueue = new();
 
         [JetBrains.Annotations.NotNull] public static MainThreadDispatcher Instance => lazy.Value;
 
@@ -36,10 +53,9 @@ namespace Ambilab.Utils
         /// </summary>
         private void Update()
         {
-            lock (_executionQueue)
-            {
-                while (_executionQueue.Count > 0) _executionQueue.Dequeue().Invoke();
-            }
+            lock (executionQueue)
+                while (executionQueue.Count > 0)
+                    executionQueue.Dequeue().Invoke();
         }
 
 
@@ -47,9 +63,14 @@ namespace Ambilab.Utils
         ///     Enqueue an action to be executed on the main thread.
         /// </summary>
         /// <param name="action">The action to be executed.</param>
-        public void Enqueue(Action action)
+        /// <exception cref="ArgumentNullException">Thrown when action is null.</exception>
+        public void Enqueue([JetBrains.Annotations.NotNull] Action action)
         {
-            lock (_executionQueue) _executionQueue.Enqueue(action);
+            if (action == null)
+                throw new ArgumentNullException(nameof(action));
+
+            lock (executionQueue)
+                executionQueue.Enqueue(action);
         }
     }
 }
