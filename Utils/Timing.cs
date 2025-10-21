@@ -3,8 +3,9 @@
 // ReSharper disable MemberCanBePrivate.Global
 
 
-namespace Ambilab.Utils
-{
+namespace Ambilab.Utils {
+
+
     /// <summary>
     ///     Provides game constants related to timing and frame-based calculations.
     /// </summary>
@@ -12,14 +13,14 @@ namespace Ambilab.Utils
     ///     This static class defines various time-related constants used throughout the game.
     ///     All values are based on a fixed frame rate of 60 FPS.
     /// </remarks>
-    public static class Timing
-    {
+    public static class Timing {
+
+
         /// <summary>
         ///     Frames per second used in the game.
         ///     This value is used as the basis for all other timing calculations.
         /// </summary>
         public const int FPS = 60;
-
 
         /// <summary>
         ///     Ticks equivalent to 0.0334 seconds (approximately 2 frames).
@@ -111,5 +112,9 @@ namespace Ambilab.Utils
         ///     Ticks equivalent to 2 seconds.
         /// </summary>
         internal const ulong Tick2Second = (ulong)(FPS * 2.0f);
+
+
     }
+
+
 }

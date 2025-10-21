@@ -1,11 +1,13 @@
 #if UNITY_EDITOR
 
+
 using UnityEditor;
 using UnityEngine;
 
 
-namespace Ambilab.Utils.Editor
-{
+namespace Ambilab.Utils.Editor {
+
+
     /// <summary>
     ///     Utility class to toggle the “Play In Background” setting in Unity Editor.
     /// </summary>
@@ -14,19 +16,19 @@ namespace Ambilab.Utils.Editor
     ///     running when the Unity Editor window is not in focus.
     /// </remarks>
     [InitializeOnLoad]
-    public static class PlayInBackground
-    {
+    public static class PlayInBackground {
+
+
         /// <summary>
         ///     The menu item path in the Unity Editor.
         /// </summary>
-        private const string Item = "Edit/Play In Background";
+        const string Item = "Edit/Play In Background";
 
 
         /// <summary>
         ///     The static constructor to initialize the menu item state after Unity Editor loads.
         /// </summary>
-        static PlayInBackground()
-        {
+        static PlayInBackground() {
             EditorApplication.delayCall += InitMenu;
         }
 
@@ -41,8 +43,7 @@ namespace Ambilab.Utils.Editor
         ///     The change is immediately applied to the Application.
         /// </remarks>
         [MenuItem(Item, priority = 300)]
-        public static void TogglePlayInBackground()
-        {
+        public static void TogglePlayInBackground() {
             Menu.SetChecked(Item, !Menu.GetChecked(Item));
             Application.runInBackground = Menu.GetChecked(Item);
         }
@@ -58,11 +59,14 @@ namespace Ambilab.Utils.Editor
         /// <returns>
         ///     This method doesn't return a value.
         /// </returns>
-        private static void InitMenu()
-        {
+        static void InitMenu() {
             Menu.SetChecked(Item, Application.runInBackground);
         }
+
+
     }
+
+
 }
 
 

@@ -1,4 +1,5 @@
 // ReSharper disable UnusedMember.Global
+// ReSharper disable UnusedType.Global
 
 
 using System;
@@ -6,8 +7,9 @@ using System.Collections.Generic;
 using JetBrains.Annotations;
 
 
-namespace Ambilab.Utils
-{
+namespace Ambilab.Utils {
+
+
     /// <summary>
     ///     A sprite that can be animated, supporting various play modes and frame-based animation.
     /// </summary>
@@ -15,27 +17,28 @@ namespace Ambilab.Utils
     ///     This class manages sprite animations with features like looping, ping-pong, and one-time playback.
     ///     It handles frame timing and provides methods for rendering and updating the animation state.
     /// </remarks>
-    public sealed class AnimatedSprite
-    {
+    public sealed class AnimatedSprite {
+
+
+        internal AnimatedSpritePlayMode playMode;
+
+        readonly List<AnimatedSpriteFrame> frames;
+
+
         /// <summary>
         ///     The position of the sprite in 2D space.
         /// </summary>
-        private readonly Vector2i position;
+        readonly Vector2i position;
 
-        private readonly List<AnimatedSpriteFrame> frames;
-
-        private int frameIdx;
-        private ulong lastT;
-        private bool pingPongDirForward = true;
-
-        internal AnimatedSpritePlayMode playMode;
+        int frameIdx;
+        ulong lastT;
+        bool pingPongDirForward = true;
 
 
         /// <summary>
         ///     Initializes a new instance of the <see cref="AnimatedSprite" /> class.
         /// </summary>
-        public AnimatedSprite()
-        {
+        public AnimatedSprite() {
             position = Vector2i.zero;
             frameIdx = 0;
         }
@@ -47,8 +50,7 @@ namespace Ambilab.Utils
         /// <param name="frames">The list of frames for the animated sprite.</param>
         /// <param name="playMode">The mode of playing the animation.</param>
         /// <seealso cref="AnimatedSpritePlayMode" />
-        private AnimatedSprite([CanBeNull] List<AnimatedSpriteFrame> frames, AnimatedSpritePlayMode playMode)
-        {
+        AnimatedSprite([CanBeNull] List<AnimatedSpriteFrame> frames, AnimatedSpritePlayMode playMode) {
             this.frames = frames;
             this.playMode = playMode;
         }
@@ -59,19 +61,24 @@ namespace Ambilab.Utils
         /// </summary>
         /// <returns>A clone of this instance.</returns>
         [NotNull]
-        public AnimatedSprite Clone()
-        {
-            return frames == null
-                ? new AnimatedSprite()
-                : new AnimatedSprite(new List<AnimatedSpriteFrame>(frames), playMode);
+        public AnimatedSprite Clone() {
+            return frames == null ? new AnimatedSprite() : new AnimatedSprite(new List<AnimatedSpriteFrame>(frames), playMode);
+        }
+
+
+        /// <summary>
+        ///     Seeks to a specified frame.
+        /// </summary>
+        /// <param name="f">The frame to seek to.</param>
+        public void Seek(int f) {
+            frameIdx = f;
         }
 
 
         /// <summary>
         ///     Loops the animation from the first frame.
         /// </summary>
-        internal void LoopFromStart()
-        {
+        internal void LoopFromStart() {
             lastT = RB.Ticks;
             frameIdx = 0;
             playMode = AnimatedSpritePlayMode.Loop;
@@ -81,8 +88,7 @@ namespace Ambilab.Utils
         /// <summary>
         ///     Draws the animation.
         /// </summary>
-        internal void Render()
-        {
+        internal void Render() {
             RenderSpriteAtPosition(position);
         }
 
@@ -91,8 +97,7 @@ namespace Ambilab.Utils
         ///     Renders the sprite at the given position, ignoring the position in the <c>Position</c> property.
         /// </summary>
         /// <param name="pos">The position.</param>
-        internal void Render(Vector2i pos)
-        {
+        internal void Render(Vector2i pos) {
             RenderSpriteAtPosition(pos);
         }
 
@@ -108,34 +113,20 @@ namespace Ambilab.Utils
         ///     This method allows for more complex rendering scenarios where rotation is needed.
         ///     The pivot point determines the center of rotation for the sprite.
         /// </remarks>
-        internal void Render(Vector2i pos, Vector2i pivot, float rotation)
-        {
+        internal void Render(Vector2i pos, Vector2i pivot, float rotation) {
             var spriteToRender = GetSpriteToRender();
 
             if (spriteToRender.HasValue)
-            {
                 RB.DrawSprite(spriteToRender.Value, pos, pivot, rotation);
-            }
         }
 
 
         /// <summary>
         ///     Restarts the animation from the first frame.
         /// </summary>
-        internal void Restart()
-        {
+        internal void Restart() {
             lastT = RB.Ticks;
             frameIdx = 0;
-        }
-
-
-        /// <summary>
-        ///     Seeks to a specified frame.
-        /// </summary>
-        /// <param name="f">The frame to seek to.</param>
-        public void Seek(int f)
-        {
-            frameIdx = f;
         }
 
 
@@ -146,17 +137,13 @@ namespace Ambilab.Utils
         ///     This method should be called every frame to update the animation state.
         ///     It handles different play modes (Once, Loop, PingPong) and updates the current frame accordingly.
         /// </remarks>
-        internal void Update()
-        {
+        internal void Update() {
             if (IsUpdateNotRequired())
-            {
                 return;
-            }
 
             lastT = RB.Ticks;
 
-            switch (playMode)
-            {
+            switch (playMode) {
                 case AnimatedSpritePlayMode.None:
                     break;
 
@@ -181,18 +168,9 @@ namespace Ambilab.Utils
         }
 
 
-        /// <summary>
-        ///     Decrements the frame index if it is greater than zero. If not, sets the ping-pong direction to forward.
-        /// </summary>
-        /// <returns>
-        ///     The decremented frame index or current frame index.
-        /// </returns>
-        private int DecrementFrame()
-        {
+        int DecrementFrame() {
             if (frameIdx > 0)
-            {
-                return frameIdx - 1;
-            }
+                frameIdx--;
 
             pingPongDirForward = true;
 
@@ -201,14 +179,13 @@ namespace Ambilab.Utils
 
 
         /// <summary>
-        ///     Gets the current sprite to be displayed.
+        ///     Gets the sprite at the current frame index.
         /// </summary>
         /// <returns>
-        ///     The sprite to be displayed.
+        ///     The sprite ID or null if no frames are available.
         /// </returns>
         [CanBeNull]
-        private PackedSpriteID? GetSprite()
-        {
+        PackedSpriteID? GetSprite() {
             return frames != null && frameIdx >= 0 && frameIdx < frames.Count ? frames[frameIdx].SpriteID : null;
         }
 
@@ -220,12 +197,9 @@ namespace Ambilab.Utils
         ///     The ID of the packed sprite to render, or <c>null</c> if no frames to render from.
         /// </returns>
         [CanBeNull]
-        private PackedSpriteID? GetSpriteToRender()
-        {
+        PackedSpriteID? GetSpriteToRender() {
             if (frames == null || frames.Count == 0)
-            {
                 return null;
-            }
 
             return GetSprite();
         }
@@ -238,12 +212,9 @@ namespace Ambilab.Utils
         ///     The incremented frame index. If the increment goes beyond the frame list count, does not increment
         ///     further and toggles the direction of 'ping pong' motion backwards.
         /// </returns>
-        private int IncrementFrame()
-        {
+        int IncrementFrame() {
             if (frames != null && frameIdx < frames.Count - 1)
-            {
-                return frameIdx + 1;
-            }
+                frameIdx++;
 
             pingPongDirForward = false;
 
@@ -255,18 +226,10 @@ namespace Ambilab.Utils
         ///     Checks if an update is not required.
         /// </summary>
         /// <returns>
-        ///     A boolean value indicating whether an update is not required. If <c>true</c>, it means no update is
-        ///     necessary, otherwise an update is required.
+        ///     True if animation is not playing, frames are unavailable, or frame duration has not elapsed.
         /// </returns>
-        /// <remarks>
-        ///     A situation where an update is not required may be when the <c>playMode</c> equals
-        ///     <c>AnimatedSpritePlayMode.None</c>, frames is null, frames' count is zero, or the current <c>RB.Tick</c>
-        ///     is less than <c>(_lastT + frames[_frameIdx].Tick)</c>.
-        /// </remarks>
-        private bool IsUpdateNotRequired()
-        {
-            return playMode == AnimatedSpritePlayMode.None || frames == null || frames.Count == 0 ||
-                   RB.Ticks < lastT + frames[frameIdx].Tick;
+        bool IsUpdateNotRequired() {
+            return playMode == AnimatedSpritePlayMode.None || frames == null || frames.Count == 0 || RB.Ticks < lastT + frames[frameIdx].Tick;
         }
 
 
@@ -274,22 +237,18 @@ namespace Ambilab.Utils
         ///     Renders a sprite at a specified position.
         /// </summary>
         /// <param name="pos">A <c>Vector2i</c> specifying where the sprite should be rendered.</param>
-        private void RenderSpriteAtPosition(Vector2i pos)
-        {
+        void RenderSpriteAtPosition(Vector2i pos) {
             var spriteToRender = GetSpriteToRender();
 
             if (spriteToRender.HasValue)
-            {
                 RB.DrawSprite(spriteToRender.Value, pos);
-            }
         }
 
 
         /// <summary>
         ///     Updates the animation for loop mode.
         /// </summary>
-        private void UpdateLoop()
-        {
+        void UpdateLoop() {
             frameIdx = frames == null || frameIdx < frames.Count - 1 ? frameIdx + 1 : 0;
         }
 
@@ -297,17 +256,12 @@ namespace Ambilab.Utils
         /// <summary>
         ///     Updates the animation for once mode.
         /// </summary>
-        private void UpdateOnce()
-        {
+        void UpdateOnce() {
             if (frames == null)
-            {
                 return;
-            }
 
             if (frameIdx < frames.Count - 1)
-            {
                 frameIdx++;
-            }
         }
 
 
@@ -318,12 +272,9 @@ namespace Ambilab.Utils
         ///     In ping-pong mode, the animation plays forward then backward continuously.
         ///     This method handles the logic for reversing the animation direction at the end points.
         /// </remarks>
-        private void UpdatePingPong()
-        {
+        void UpdatePingPong() {
             if (frames == null)
-            {
                 return;
-            }
 
             frameIdx = pingPongDirForward ? IncrementFrame() : DecrementFrame();
         }
@@ -333,8 +284,9 @@ namespace Ambilab.Utils
     /// <summary>
     ///     The play mode of the animation.
     /// </summary>
-    internal enum AnimatedSpritePlayMode
-    {
+    enum AnimatedSpritePlayMode {
+
+
         /// <summary>
         ///     The animation is not playing.
         /// </summary>
@@ -354,6 +306,8 @@ namespace Ambilab.Utils
         ///     The animation will play forward and then backward.
         /// </summary>
         PingPong
+
+
     }
 
 
@@ -364,16 +318,16 @@ namespace Ambilab.Utils
     ///     This struct represents a single frame in an animation sequence,
     ///     containing both the sprite to display and its duration.
     /// </remarks>
-    internal readonly struct AnimatedSpriteFrame
-    {
+    readonly struct AnimatedSpriteFrame {
+
+
         /// <summary>
         ///     Initializes a new instance of the <see cref="AnimatedSpriteFrame" /> struct.
         /// </summary>
         /// <param name="spriteID">The identifier of the packed sprite.</param>
         /// <param name="tick">The duration of the frame in ticks. Defaults to <see cref="Timing.Ticks2" />.</param>
         /// <seealso cref="PackedSpriteID" />
-        public AnimatedSpriteFrame(PackedSpriteID spriteID, ulong tick = Timing.Ticks2)
-        {
+        public AnimatedSpriteFrame(PackedSpriteID spriteID, ulong tick = Timing.Ticks2) {
             SpriteID = spriteID;
             Tick = tick;
         }
@@ -395,5 +349,9 @@ namespace Ambilab.Utils
         ///     The tick value representing the frame duration.
         /// </value>
         public ulong Tick { get; }
+
+
     }
+
+
 }

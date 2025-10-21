@@ -1,4 +1,5 @@
 // ReSharper disable UnusedMember.Global
+// ReSharper disable UnusedType.Global
 
 
 using System;
@@ -7,8 +8,9 @@ using JetBrains.Annotations;
 using Random = UnityEngine.Random;
 
 
-namespace Ambilab.Utils
-{
+namespace Ambilab.Utils {
+
+
     /// <summary>
     ///     Represents a collection of random audio assets.
     ///     Allows loading multiple audio clips and playing a random clip from the collection.
@@ -19,17 +21,18 @@ namespace Ambilab.Utils
     ///     Implements IDisposable to ensure proper cleanup of audio resources.
     ///     Always call Dispose() when you're done using this object to prevent memory leaks.
     /// </remarks>
-    internal sealed class RandomAudioAsset : IDisposable
-    {
+    sealed class RandomAudioAsset : IDisposable {
+
+
         /// <summary>
         ///     The list of loaded audio assets.
         /// </summary>
-        private List<AudioAsset> audioAssets;
+        List<AudioAsset> audioAssets;
 
         /// <summary>
         ///     Flag to track whether this object has been disposed.
         /// </summary>
-        private bool disposed;
+        bool disposed;
 
 
         /// <summary>
@@ -39,37 +42,8 @@ namespace Ambilab.Utils
         ///     Call this method when you are finished using the RandomAudioAsset.
         ///     After calling Dispose(), the object should not be used again.
         /// </remarks>
-        public void Dispose()
-        {
+        public void Dispose() {
             Dispose(true);
-        }
-
-
-        /// <summary>
-        ///     Releases the resources used by the <see cref="RandomAudioAsset" />.
-        /// </summary>
-        /// <param name="disposing">
-        ///     True to release managed resources.
-        /// </param>
-        private void Dispose(bool disposing)
-        {
-            if (disposed)
-                return;
-
-            if (disposing)
-            {
-                // Dispose managed resources
-                if (audioAssets != null)
-                {
-                    foreach (var audioAsset in audioAssets)
-                        audioAsset.Unload();
-
-                    audioAssets.Clear();
-                    audioAssets = null;
-                }
-            }
-
-            disposed = true;
         }
 
 
@@ -87,8 +61,7 @@ namespace Ambilab.Utils
         ///     This method is not thread-safe. Ensure that all loading operations
         ///     are performed on the main thread or properly synchronized.
         /// </remarks>
-        internal void Load([NotNull] string path)
-        {
+        internal void Load([NotNull] string path) {
             if (disposed)
                 throw new ObjectDisposedException(nameof(RandomAudioAsset));
 
@@ -118,15 +91,41 @@ namespace Ambilab.Utils
         ///     suitable for all randomization needs.
         ///     Consider using a different randomization method if a more controlled distribution is required.
         /// </remarks>
-        internal void RandomPlay(float volume)
-        {
+        internal void RandomPlay(float volume) {
             if (disposed)
                 throw new ObjectDisposedException(nameof(RandomAudioAsset));
 
             if (audioAssets == null || audioAssets.Count == 0)
-                return; // no audio assets to play
+                return;
 
             RB.SoundPlay(audioAssets[Random.Range(0, audioAssets.Count)], volume);
         }
+
+
+        /// <summary>
+        ///     Releases the resources used by the <see cref="RandomAudioAsset" />.
+        /// </summary>
+        /// <param name="disposing">
+        ///     True to release managed resources.
+        /// </param>
+        void Dispose(bool disposing) {
+            if (disposed)
+                return;
+
+            if (disposing)
+                if (audioAssets != null) {
+                    foreach (var audioAsset in audioAssets)
+                        audioAsset.Unload();
+
+                    audioAssets.Clear();
+                    audioAssets = null;
+                }
+
+            disposed = true;
+        }
+
+
     }
+
+
 }

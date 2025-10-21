@@ -8,8 +8,9 @@ using System.Collections.Generic;
 using JetBrains.Annotations;
 
 
-namespace Ambilab.Utils
-{
+namespace Ambilab.Utils {
+
+
     /// <summary>
     ///     A generic ring buffer implementation that provides a fixed-size circular collection.
     ///     This class efficiently stores a rolling collection of items with automatic overwriting of oldest items.
@@ -19,14 +20,17 @@ namespace Ambilab.Utils
     ///     This implementation uses an array-based circular buffer for optimal performance.
     ///     It is thread-safe and provides zero-allocation enumeration.
     /// </remarks>
-    public sealed class RingBuffer<T>
-    {
-        [NotNull] private readonly object @lock;
+    public sealed class RingBuffer<T> {
 
-        [NotNull] private readonly T[] buffer;
 
-        private int count;
-        private int head;
+        [NotNull]
+        readonly T[] buffer;
+
+        [NotNull]
+        readonly object @lock;
+
+        int count;
+        int head;
 
 
         /// <summary>
@@ -34,13 +38,9 @@ namespace Ambilab.Utils
         /// </summary>
         /// <param name="capacity">The maximum number of items the ring buffer can hold.</param>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when capacity is less than or equal to zero.</exception>
-        public RingBuffer(int capacity)
-        {
+        public RingBuffer(int capacity) {
             if (capacity <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(capacity), capacity,
-                    "Capacity must be greater than zero.");
-            }
+                throw new ArgumentOutOfRangeException(nameof(capacity), capacity, "Capacity must be greater than zero.");
 
             @lock = new object();
             Capacity = capacity;
@@ -54,10 +54,8 @@ namespace Ambilab.Utils
         ///     Gets the current number of items in the ring buffer.
         /// </summary>
         /// <value>The number of items currently stored.</value>
-        public int Count
-        {
-            get
-            {
+        public int Count {
+            get {
                 lock (@lock)
                     return count;
             }
@@ -79,10 +77,8 @@ namespace Ambilab.Utils
         /// <remarks>
         ///     This method is thread-safe and will overwrite the oldest item when at capacity.
         /// </remarks>
-        public void Add([CanBeNull] T item)
-        {
-            lock (@lock)
-            {
+        public void Add([CanBeNull] T item) {
+            lock (@lock) {
                 buffer[head] = item;
                 head = (head + 1) % Capacity;
 
@@ -100,32 +96,23 @@ namespace Ambilab.Utils
         ///     ⚠️ ALLOCATION WARNING: This method uses yield return, which creates an enumerator allocation.
         ///     For performance-critical code (e.g., per-frame operations), use <see cref="ForEach" /> instead,
         ///     which provides zero-allocation iteration.
-        ///
         ///     The enumeration is performed on a snapshot of the buffer state at the time of the call.
         /// </remarks>
         [NotNull]
-        public IEnumerable<T> GetItems()
-        {
-            lock (@lock)
-            {
+        public IEnumerable<T> GetItems() {
+            lock (@lock) {
                 if (count == 0)
                     yield break;
 
                 if (count < Capacity)
-                {
-                    // Buffer not yet full, iterate from 0 to count
-                    for (var i = 0; i < count; i++)
+                    for (int i = 0; i < count; i++)
                         yield return buffer[i];
-                }
                 else
-                {
-                    // Buffer is full, iterate from head (oldest) to head-1 (newest)
-                    for (var i = 0; i < Capacity; i++)
-                    {
-                        var index = (head + i) % Capacity;
+                    for (int i = 0; i < Capacity; i++) {
+                        int index = (head + i) % Capacity;
+
                         yield return buffer[index];
                     }
-                }
             }
         }
 
@@ -139,39 +126,32 @@ namespace Ambilab.Utils
         /// <remarks>
         ///     This method provides zero-allocation iteration by directly invoking the provided action
         ///     on each item in the buffer, without creating enumerator objects.
-        ///
         ///     Prefer this method over <see cref="GetItems" /> for performance-critical code,
         ///     such as per-frame operations in render loops.
-        ///
         ///     The iteration is performed while holding the internal lock, ensuring thread safety
         ///     but also meaning the action should execute quickly to avoid blocking other threads.
         /// </remarks>
-        public void ForEach([NotNull] Action<T> action)
-        {
+        public void ForEach([NotNull] Action<T> action) {
             if (action == null)
                 throw new ArgumentNullException(nameof(action));
 
-            lock (@lock)
-            {
+            lock (@lock) {
                 if (count == 0)
                     return;
 
                 if (count < Capacity)
-                {
-                    // Buffer not yet full, iterate from 0 to count
-                    for (var i = 0; i < count; i++)
+                    for (int i = 0; i < count; i++)
                         action(buffer[i]);
-                }
                 else
-                {
-                    // Buffer is full, iterate from head (oldest) to head-1 (newest)
-                    for (var i = 0; i < Capacity; i++)
-                    {
-                        var index = (head + i) % Capacity;
+                    for (int i = 0; i < Capacity; i++) {
+                        int index = (head + i) % Capacity;
                         action(buffer[index]);
                     }
-                }
             }
         }
+
+
     }
+
+
 }
