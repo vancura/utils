@@ -3,6 +3,7 @@
 
 
 using System;
+using System.Collections.Generic;
 using JetBrains.Annotations;
 using UnityEditor;
 using UnityEngine;
@@ -16,10 +17,87 @@ namespace Ambilab.Utils {
     ///     A static class to log messages with semantic colors.
     /// </summary>
     /// <remarks>
-    ///     This class provides various logging methods with different severity levels and purposes.
+    ///     This class provides a flexible logging system where log categories can be registered at startup.
     ///     Color-coded logs are only available in the Unity Editor; in builds, all logs use the default color.
     /// </remarks>
     public static class VLog {
+
+
+        static readonly Dictionary<string, LogCategory> categories = new();
+
+
+        /// <summary>
+        ///     Represents a log category with its associated color and log type.
+        /// </summary>
+        public readonly struct LogCategory {
+
+
+            public readonly string ColorLight;
+            public readonly string ColorDark;
+            public readonly LogType LogType;
+
+
+            /// <summary>
+            ///     Constructor for LogCategory.
+            /// </summary>
+            /// <param name="colorLight">The light color of the log category.</param>
+            /// <param name="colorDark">The dark color of the log category.</param>
+            /// <param name="logType">The log type of the log category.</param>
+            public LogCategory(string colorLight, string colorDark, LogType logType = LogType.Log) {
+                ColorLight = colorLight;
+                ColorDark = colorDark;
+                LogType = logType;
+            }
+
+
+            /// <summary>
+            ///     The color of the log category.
+            /// </summary>
+            /// <returns>The color of the log category (when in the Unity Editor, otherwise empty string).</returns>
+            [NotNull]
+            public string Color {
+                get {
+#if UNITY_EDITOR
+                    return EditorGUIUtility.isProSkin ? ColorDark : ColorLight;
+#else
+                    return string.Empty;
+#endif
+                }
+            }
+
+
+        }
+
+
+        /// <summary>
+        ///     Registers a custom log category with specified colors.
+        /// </summary>
+        /// <param name="name">The name of the log category.</param>
+        /// <param name="colorLight">The hex color for light theme (without #).</param>
+        /// <param name="colorDark">The hex color for dark theme (without #).</param>
+        /// <param name="logType">The Unity log type to use.</param>
+        /// <exception cref="ArgumentException">Thrown if a category with the same name is already registered.</exception>
+        public static void RegisterCategory([NotNull] string name, [NotNull] string colorLight, [NotNull] string colorDark, LogType logType = LogType.Log) {
+            if (categories.ContainsKey(name))
+                throw new ArgumentException($"Log category '{name}' is already registered.");
+
+            categories[name] = new LogCategory(colorLight, colorDark, logType);
+        }
+
+
+        /// <summary>
+        ///     Logs a message with a registered category.
+        /// </summary>
+        /// <param name="categoryName">The name of the registered category.</param>
+        /// <param name="line">The message to log.</param>
+        /// <typeparam name="T">The type of the message.</typeparam>
+        /// <exception cref="ArgumentException">Thrown if the category is not registered.</exception>
+        public static void Log<T>([NotNull] string categoryName, [NotNull] T line) {
+            if (!categories.TryGetValue(categoryName, out var category))
+                throw new ArgumentException($"Log category '{categoryName}' is not registered. Call VLog.RegisterCategory first.");
+
+            LogMessage(line, category.LogType, category.Color);
+        }
 
 
         /// <summary>
@@ -30,80 +108,63 @@ namespace Ambilab.Utils {
         }
 
 
-        public static void Detail<T>([NotNull] T line) {
-#if UNITY_EDITOR
-            string c = BlueColor;
-#else
-            string c = default;
-#endif
-
-            LogMessage(line, LogType.Log, c);
-        }
-
-
-        public static void Error<T>([NotNull] T line) {
-#if UNITY_EDITOR
-            string c = RedColor;
-#else
-            string c = default;
-#endif
-
-            LogMessage(line, LogType.Error, c);
-        }
-
-
-        public static void Warning<T>([NotNull] T line) {
-#if UNITY_EDITOR
-            string c = FawnColor;
-#else
-            string c = default;
-#endif
-
-            LogMessage(line, LogType.Warning, c);
-        }
-
-
-        public static void GameFlow<T>([NotNull] T line) {
-#if UNITY_EDITOR
-            string c = PistachioColor;
-#else
-            string c = default;
-#endif
-
-            LogMessage(line, LogType.Log, c);
-        }
-
-
-        public static void System<T>([NotNull] T line) {
-#if UNITY_EDITOR
-            string c = TerracottaColor;
-#else
-            string c = default;
-#endif
-
-            LogMessage(line, LogType.Log, c);
-        }
-
-
+        /// <summary>
+        ///     Logs an editor-specific message (hot reload, asset loading, etc.).
+        /// </summary>
+        /// <remarks>
+        ///     This is a built-in method used by shared editor systems across multiple projects.
+        ///     For project-specific logging, use registered categories instead.
+        /// </remarks>
+        /// <param name="line">The message to log.</param>
+        /// <typeparam name="T">The type of the message.</typeparam>
         public static void Editor<T>([NotNull] T line) {
 #if UNITY_EDITOR
-            string c = EmeraldColor;
-#else
-            string c = default;
+            LogMessage(line, LogType.Log, Colors.EmeraldLight);
 #endif
-
-            LogMessage(line, LogType.Log, c);
         }
 
 
+        /// <summary>
+        ///     Logs a low-priority editor detail message.
+        /// </summary>
+        /// <remarks>
+        ///     This is a built-in method used by shared editor utilities across multiple projects.
+        ///     For project-specific logging, use registered categories instead.
+        /// </remarks>
+        /// <param name="line">The message to log.</param>
+        /// <typeparam name="T">The type of the message.</typeparam>
         public static void EditorDetail<T>([NotNull] T line) {
 #if UNITY_EDITOR
-            string c = DimColor;
-#else
-            string c = default;
+            LogMessage(line, LogType.Log, Colors.DimLight);
 #endif
+        }
 
-            LogMessage(line, LogType.Log, c);
+
+        /// <summary>
+        ///     Logs a warning message.
+        /// </summary>
+        /// <remarks>
+        ///     This is a built-in method available across all projects for warnings.
+        ///     Shows as a Unity warning in the console.
+        /// </remarks>
+        /// <param name="line">The message to log.</param>
+        /// <typeparam name="T">The type of the message.</typeparam>
+        public static void Warning<T>([NotNull] T line) {
+            LogMessage(line, LogType.Warning, Colors.FawnLight);
+        }
+
+
+        /// <summary>
+        ///     Logs an error message.
+        /// </summary>
+        /// <remarks>
+        ///     This is a built-in method available across all projects for errors.
+        ///     Shows as a Unity error in the console.
+        /// </remarks>
+        /// <param name="line">The message to log.</param>
+        /// <typeparam name="T">The type of the message.</typeparam>
+        public static void Error<T>([NotNull] T line) {
+            LogMessage(line, LogType.Error, Colors.RedLight);
         }
 
 
@@ -122,54 +183,6 @@ namespace Ambilab.Utils {
         }
 
 
-        [Obsolete("Please call only semantic methods like VLog.Detail()")]
-        public static void Purple<T>([NotNull] T line) {
-#if UNITY_EDITOR
-            string c = PurpleColor;
-#else
-            string c = default;
-#endif
-
-            LogMessage(line, LogType.Log, c);
-        }
-
-
-        [Obsolete("Please call only semantic methods like VLog.Detail()")]
-        public static void Green<T>([NotNull] T line) {
-#if UNITY_EDITOR
-            string c = GreenColor;
-#else
-            string c = default;
-#endif
-
-            LogMessage(line, LogType.Log, c);
-        }
-
-
-        [Obsolete("Please call only semantic methods like VLog.Detail()")]
-        public static void Blue<T>([NotNull] T line) {
-#if UNITY_EDITOR
-            string c = BlueColor;
-#else
-            string c = default;
-#endif
-
-            LogMessage(line, LogType.Log, c);
-        }
-
-
-        [Obsolete("Please call only semantic methods like VLog.Detail()")]
-        public static void Red<T>([NotNull] T line) {
-#if UNITY_EDITOR
-            string c = RedColor;
-#else
-            string c = default;
-#endif
-
-            LogMessage(line, LogType.Log, c);
-        }
-
-
         /// <summary>
         ///     Logs a message with specified severity and color.
         /// </summary>
@@ -179,7 +192,7 @@ namespace Ambilab.Utils {
         /// <typeparam name="T">The type of the line to print.</typeparam>
         static void LogMessage<T>([NotNull] T line, LogType logType, [CanBeNull] string color = null) {
 #if UNITY_EDITOR
-            string message = $"<color=#{color}><b>{line}</b></color>";
+            string message = string.IsNullOrEmpty(color) ? $"<b>{line}</b>" : $"<color=#{color}><b>{line}</b></color>";
 #else
             string message = line.ToString();
 #endif
@@ -208,109 +221,59 @@ namespace Ambilab.Utils {
         }
 
 
-#if UNITY_EDITOR
-
-        const string PurpleLightColor = "724972";
-        const string PurpleDarkColor = "bd94bd";
-
-        const string ThistleLightColor = "90319f";
-        const string ThistleDarkColor = "db7cea";
-
-        const string RaspberryLightColor = "c62451";
-        const string RaspberryDarkColor = "ff799e";
-
-        const string GreenLightColor = "3b643b";
-        const string GreenDarkColor = "94bd94";
-
-        const string PistachioLightColor = "40721f";
-        const string PistachioDarkColor = "8bbd6a";
-
-        const string EmeraldLightColor = "138247";
-        const string EmeraldDarkColor = "5ecd92";
-
-        const string BlueLightColor = "53607c";
-        const string BlueDarkColor = "94a1bd";
-
-        const string PeriwinkleLightColor = "514cba";
-        const string PeriwinkleDarkColor = "9e99ff";
-
-        const string SapphireLightColor = "355ea9";
-        const string SapphireDarkColor = "80a9f4";
-
-        const string RedLightColor = "7c5353";
-        const string RedDarkColor = "bd9494";
-
-        const string TerracottaLightColor = "a73c27";
-        const string TerracottaDarkColor = "f28772";
-
-        const string FawnLightColor = "7e5225";
-        const string FawnDarkColor = "c99d70";
-
-        const string DimLightColor = "535353";
-        const string DimDarkColor = "949494";
+#region Color Palette
 
 
-        [NotNull]
-        static string PurpleColor =>
-            EditorGUIUtility.isProSkin ? PurpleDarkColor : PurpleLightColor;
+        /// <summary>
+        ///     Color palette for log categories. Use these constants when registering categories.
+        /// </summary>
+        public static class Colors {
 
 
-        [NotNull]
-        static string ThistleColor =>
-            EditorGUIUtility.isProSkin ? ThistleDarkColor : ThistleLightColor;
+            public const string PurpleLight = "724972";
+            public const string PurpleDark = "bd94bd";
+
+            public const string ThistleLight = "90319f";
+            public const string ThistleDark = "db7cea";
+
+            public const string RaspberryLight = "c62451";
+            public const string RaspberryDark = "ff799e";
+
+            public const string GreenLight = "3b643b";
+            public const string GreenDark = "94bd94";
+
+            public const string PistachioLight = "40721f";
+            public const string PistachioDark = "8bbd6a";
+
+            public const string EmeraldLight = "138247";
+            public const string EmeraldDark = "5ecd92";
+
+            public const string BlueLight = "53607c";
+            public const string BlueDark = "94a1bd";
+
+            public const string PeriwinkleLight = "514cba";
+            public const string PeriwinkleDark = "9e99ff";
+
+            public const string SapphireLight = "355ea9";
+            public const string SapphireDark = "80a9f4";
+
+            public const string RedLight = "7c5353";
+            public const string RedDark = "bd9494";
+
+            public const string TerracottaLight = "a73c27";
+            public const string TerracottaDark = "f28772";
+
+            public const string FawnLight = "7e5225";
+            public const string FawnDark = "c99d70";
+
+            public const string DimLight = "535353";
+            public const string DimDark = "949494";
 
 
-        [NotNull]
-        static string RaspberryColor =>
-            EditorGUIUtility.isProSkin ? RaspberryDarkColor : RaspberryLightColor;
+        }
 
 
-        [NotNull]
-        static string GreenColor => EditorGUIUtility.isProSkin ? GreenDarkColor : GreenLightColor;
-
-
-        [NotNull]
-        static string PistachioColor =>
-            EditorGUIUtility.isProSkin ? PistachioDarkColor : PistachioLightColor;
-
-
-        [NotNull]
-        static string EmeraldColor =>
-            EditorGUIUtility.isProSkin ? EmeraldDarkColor : EmeraldLightColor;
-
-
-        [NotNull]
-        static string BlueColor => EditorGUIUtility.isProSkin ? BlueDarkColor : BlueLightColor;
-
-
-        [NotNull]
-        static string PeriwinkleColor =>
-            EditorGUIUtility.isProSkin ? PeriwinkleDarkColor : PeriwinkleLightColor;
-
-
-        [NotNull]
-        static string SapphireColor =>
-            EditorGUIUtility.isProSkin ? SapphireDarkColor : SapphireLightColor;
-
-
-        [NotNull]
-        static string RedColor => EditorGUIUtility.isProSkin ? RedDarkColor : RedLightColor;
-
-
-        [NotNull]
-        static string TerracottaColor =>
-            EditorGUIUtility.isProSkin ? TerracottaDarkColor : TerracottaLightColor;
-
-
-        [NotNull]
-        static string FawnColor => EditorGUIUtility.isProSkin ? FawnDarkColor : FawnLightColor;
-
-
-        [NotNull]
-        static string DimColor => EditorGUIUtility.isProSkin ? DimDarkColor : DimLightColor;
-
-
-#endif
+#endregion
 
 
     }
