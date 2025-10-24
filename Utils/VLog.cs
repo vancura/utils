@@ -22,6 +22,14 @@ namespace Ambilab.Utils {
     public static class VLog {
 
 
+        /// <summary>
+        ///     Clear the developer console.
+        /// </summary>
+        public static void Clear() {
+            Debug.ClearDeveloperConsole();
+        }
+
+
         public static void Detail<T>([NotNull] T line) {
 #if UNITY_EDITOR
             string c = BlueColor;
