@@ -105,8 +105,17 @@ namespace Ambilab.Utils {
         /// <summary>
         ///     Clear the developer console.
         /// </summary>
-        public static void Clear() {
+        public static void ClearHistory() {
             Debug.ClearDeveloperConsole();
+        }
+
+
+        /// <summary>
+        ///     Clears all registered log categories.
+        ///     Useful when reinitializing the logging system (e.g., when entering play mode in editor).
+        /// </summary>
+        public static void ClearCategories() {
+            categories.Clear();
         }
 
 
