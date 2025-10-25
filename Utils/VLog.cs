@@ -1,5 +1,7 @@
 // ReSharper disable UnusedMember.Global
 // ReSharper disable UnusedMember.Local
+// ReSharper disable MemberCanBePrivate.Global
+// ReSharper disable MemberCanBeInternal
 
 
 using System;
@@ -27,7 +29,7 @@ namespace Ambilab.Utils {
 
 
         /// <summary>
-        ///     Represents a log category with its associated color and log type.
+        ///     Represents a log category with its associated colors for light/dark themes and log type.
         /// </summary>
         public readonly struct LogCategory {
 
@@ -51,9 +53,9 @@ namespace Ambilab.Utils {
 
 
             /// <summary>
-            ///     The color of the log category.
+            ///     Gets the appropriate color for the current Unity Editor theme (light/dark).
             /// </summary>
-            /// <returns>The color of the log category (when in the Unity Editor, otherwise empty string).</returns>
+            /// <returns>The hex color code for the current theme in Unity Editor, or empty string in builds.</returns>
             [NotNull]
             public string Color {
                 get {
@@ -184,12 +186,12 @@ namespace Ambilab.Utils {
 
 
         /// <summary>
-        ///     Logs a message with specified severity and color.
+        ///     Internal method to log a message with the specified severity and color formatting.
         /// </summary>
-        /// <param name="line">The line to print.</param>
-        /// <param name="logType">The type of log (e.g., Log, Warning, Error).</param>
-        /// <param name="color">The color to use for the log in the Unity Editor.</param>
-        /// <typeparam name="T">The type of the line to print.</typeparam>
+        /// <param name="line">The message to log.</param>
+        /// <param name="logType">The Unity log type (Log, Warning, Error, etc.).</param>
+        /// <param name="color">The hex color code for Unity Editor formatting (ignored in builds).</param>
+        /// <typeparam name="T">The type of the message object to log.</typeparam>
         static void LogMessage<T>([NotNull] T line, LogType logType, [CanBeNull] string color = null) {
 #if UNITY_EDITOR
             string message = string.IsNullOrEmpty(color) ? $"<b>{line}</b>" : $"<color=#{color}><b>{line}</b></color>";

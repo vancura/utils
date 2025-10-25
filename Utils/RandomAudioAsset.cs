@@ -12,14 +12,12 @@ namespace Ambilab.Utils {
 
 
     /// <summary>
-    ///     Represents a collection of random audio assets.
-    ///     Allows loading multiple audio clips and playing a random clip from the collection.
+    ///     Manages a collection of audio assets that can be played randomly.
     /// </summary>
     /// <remarks>
-    ///     This class manages a list of audio assets and provides methods to load new assets
-    ///     and play a random one.
-    ///     Implements IDisposable to ensure proper cleanup of audio resources.
-    ///     Always call Dispose() when you're done using this object to prevent memory leaks.
+    ///     This class provides functionality to load and manage multiple audio assets,
+    ///     with the ability to play a random one from the collection.
+    ///     Implements IDisposable pattern for proper resource management.
     /// </remarks>
     sealed class RandomAudioAsset : IDisposable {
 
@@ -39,8 +37,8 @@ namespace Ambilab.Utils {
         ///     Releases all resources used by this <see cref="RandomAudioAsset" /> instance.
         /// </summary>
         /// <remarks>
-        ///     Call this method when you are finished using the RandomAudioAsset.
-        ///     After calling Dispose(), the object should not be used again.
+        ///     This method cleans up all loaded audio assets and marks the instance as disposed.
+        ///     Any subsequent calls to Load or RandomPlay will throw ObjectDisposedException.
         /// </remarks>
         public void Dispose() {
             Dispose(true);
@@ -48,7 +46,7 @@ namespace Ambilab.Utils {
 
 
         /// <summary>
-        ///     Loads an audio clip into the asset collection.
+        ///     Loads an audio clip from the specified path and adds it to the collection.
         /// </summary>
         /// <param name="path">The path to the audio clip. Must not be null.</param>
         /// <exception cref="ArgumentNullException">
@@ -58,8 +56,8 @@ namespace Ambilab.Utils {
         ///     Thrown when this object has been disposed.
         /// </exception>
         /// <remarks>
-        ///     This method is not thread-safe. Ensure that all loading operations
-        ///     are performed on the main thread or properly synchronized.
+        ///     Creates a new AudioAsset instance for the specified path and adds it to the collection.
+        ///     Initializes the audio assets list if it hasn't been created yet.
         /// </remarks>
         internal void Load([NotNull] string path) {
             if (disposed)
@@ -79,17 +77,16 @@ namespace Ambilab.Utils {
 
 
         /// <summary>
-        ///     Plays a random audio asset from the loaded assets.
+        ///     Plays a random audio asset from the collection at the specified volume.
         /// </summary>
-        /// <param name="volume">The volume at which the audio asset should be played.</param>
+        /// <param name="volume">The volume level for playback.</param>
         /// <exception cref="ObjectDisposedException">
         ///     Thrown when this object has been disposed.
         /// </exception>
         /// <remarks>
-        ///     If no audio assets are loaded, this method will not play anything.
-        ///     This method uses Unity Random class to select an asset, which may not be
-        ///     suitable for all randomization needs.
-        ///     Consider using a different randomization method if a more controlled distribution is required.
+        ///     Uses Unity's Random.Range to select an asset from the collection.
+        ///     If the collection is empty or null, the method returns without playing anything.
+        ///     Playback is handled through the RB.SoundPlay system.
         /// </remarks>
         internal void RandomPlay(float volume) {
             if (disposed)

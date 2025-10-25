@@ -48,8 +48,8 @@ namespace Ambilab.Utils {
 
 
         /// <summary>
-        ///     Update is called once per frame.
-        ///     This is used to dispatch actions to the main thread.
+        ///     Processes the queue of actions during each frame update.
+        ///     All queued actions are executed on the main Unity thread.
         /// </summary>
         void Update() {
             lock (executionQueue)

@@ -17,8 +17,8 @@ namespace Ambilab.Utils.Editor {
 
     /// <inheritdoc />
     /// <summary>
-    ///     Detects changes to sprite assets and triggers hot reload for sprite packs.
-    ///     This works in Unity Editor to detect when sprite files are modified.
+    ///     Unity Editor asset post-processor that monitors sprite asset changes and manages hot reload triggers.
+    ///     Handles both individual sprite modifications and batch processing operations with debounce protection.
     /// </summary>
     public sealed class AssetChangeDetector : AssetPostprocessor {
 
@@ -36,12 +36,13 @@ namespace Ambilab.Utils.Editor {
 
 
         /// <summary>
-        ///     Called when assets are imported, deleted, or moved.
+        ///     Processes asset changes in the Unity Editor and triggers hot reload for sprite-related modifications.
+        ///     Handles both individual and batch processing scenarios with debounce protection.
         /// </summary>
-        /// <param name="imported">Array of imported asset paths</param>
-        /// <param name="deleted">Array of deleted asset paths (unused)</param>
-        /// <param name="moved">Array of moved asset paths</param>
-        /// <param name="movedFromAssetPaths">Array of original paths for moved assets (unused)</param>
+        /// <param name="imported">Array of paths to newly imported or modified assets</param>
+        /// <param name="deleted">Array of paths to deleted assets (currently unused in processing)</param>
+        /// <param name="moved">Array of paths to assets that have been moved to new locations</param>
+        /// <param name="movedFromAssetPaths">Array of original paths for moved assets (currently unused in processing)</param>
         [SuppressMessage("ReSharper", "UnusedParameter.Local")]
         static void OnPostprocessAllAssets([JetBrains.Annotations.NotNull] string[] imported, string[] deleted, string[] moved, string[] movedFromAssetPaths) {
             bool spriteChanged = false;
@@ -83,10 +84,11 @@ namespace Ambilab.Utils.Editor {
 
 
         /// <summary>
-        ///     Check if the given asset path is a sprite-related asset that we care about.
+        ///     Determines if an asset is a monitored sprite asset based on its path and extension.
+        ///     Checks for both standard sprite files (.png) and RetroBlit sprite pack files (.sp.rb).
         /// </summary>
-        /// <param name="assetPath">Path to the asset</param>
-        /// <returns>True if this is a sprite asset we should monitor</returns>
+        /// <param name="assetPath">Full path to the asset within the project</param>
+        /// <returns>True if the asset is a monitored sprite asset, false otherwise</returns>
         static bool IsSpriteAsset([JetBrains.Annotations.NotNull] string assetPath) {
             // Check for sprite pack files.
             if (assetPath.Contains("Sprites/") && (assetPath.EndsWith(".png", StringComparison.Ordinal) || assetPath.EndsWith(".sp.rb", StringComparison.Ordinal) || assetPath.Contains("spritepack")))

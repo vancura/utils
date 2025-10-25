@@ -6,11 +6,12 @@ namespace Ambilab.Utils {
 
 
     /// <summary>
-    ///     Extension methods for VLog that provide strongly-typed access to registered log categories.
+    ///     Extension methods for VLog system providing strongly-typed access to custom logging categories.
     /// </summary>
     /// <remarks>
-    ///     These extensions are generated at compile-time and provide IntelliSense support for custom log categories.
-    ///     Each game should define its own set of extension methods based on registered categories.
+    ///     This class serves as a template for game-specific logging extensions.
+    ///     Each game should implement its own extension methods based on its specific logging categories
+    ///     defined during initialization.
     /// </remarks>
     public static class VLogExtensions {
 

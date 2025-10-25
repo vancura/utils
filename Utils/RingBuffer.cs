@@ -18,7 +18,8 @@ namespace Ambilab.Utils {
     /// <typeparam name="T">The type of items stored in the ring buffer.</typeparam>
     /// <remarks>
     ///     This implementation uses an array-based circular buffer for optimal performance.
-    ///     It is thread-safe and provides zero-allocation enumeration.
+    ///     All operations are thread-safe through internal locking mechanisms.
+    ///     Provides both allocating and zero-allocation enumeration options.
     /// </remarks>
     public sealed class RingBuffer<T> {
 
@@ -89,14 +90,13 @@ namespace Ambilab.Utils {
 
 
         /// <summary>
-        ///     Gets an enumerable collection of all items in the ring buffer in chronological order.
+        ///     Gets an enumerable collection of all items in the ring buffer in chronological order (oldest to newest).
         /// </summary>
         /// <returns>An enumerable collection of items in the buffer.</returns>
         /// <remarks>
         ///     ⚠️ ALLOCATION WARNING: This method uses yield return, which creates an enumerator allocation.
-        ///     For performance-critical code (e.g., per-frame operations), use <see cref="ForEach" /> instead,
-        ///     which provides zero-allocation iteration.
-        ///     The enumeration is performed on a snapshot of the buffer state at the time of the call.
+        ///     For performance-critical code (e.g., per-frame operations), use <see cref="ForEach" /> instead.
+        ///     The enumeration represents a thread-safe snapshot of the buffer at the time of the call.
         /// </remarks>
         [NotNull]
         public IEnumerable<T> GetItems() {
@@ -118,18 +118,15 @@ namespace Ambilab.Utils {
 
 
         /// <summary>
-        ///     Iterates through all items in the ring buffer in chronological order
+        ///     Iterates through all items in the ring buffer in chronological order (oldest to newest)
         ///     using a zero-allocation callback pattern.
         /// </summary>
         /// <param name="action">The action to perform on each item in the buffer.</param>
         /// <exception cref="ArgumentNullException">Thrown when action is null.</exception>
         /// <remarks>
-        ///     This method provides zero-allocation iteration by directly invoking the provided action
-        ///     on each item in the buffer, without creating enumerator objects.
-        ///     Prefer this method over <see cref="GetItems" /> for performance-critical code,
-        ///     such as per-frame operations in render loops.
-        ///     The iteration is performed while holding the internal lock, ensuring thread safety
-        ///     but also meaning the action should execute quickly to avoid blocking other threads.
+        ///     This is the preferred method for performance-critical scenarios as it provides zero-allocation iteration.
+        ///     The iteration is thread-safe but blocks other operations while executing, so the action should be brief.
+        ///     Items are processed in chronological order, from oldest to newest entries in the buffer.
         /// </remarks>
         public void ForEach([NotNull] Action<T> action) {
             if (action == null)

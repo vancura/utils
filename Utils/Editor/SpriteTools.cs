@@ -16,7 +16,7 @@ namespace Ambilab.Utils.Editor {
 
     /// <summary>
     ///     Provides functionality for sprite operations, including processing Aseprite files and refreshing Unity sprites
-    ///     across multiple packages.
+    ///     across multiple packages and the main project.
     /// </summary>
     /// <remarks>
     ///     <para>
@@ -55,12 +55,13 @@ namespace Ambilab.Utils.Editor {
         ///     Discovers all Sprites directories in the project and packages using Unity's PackageManager API.
         /// </summary>
         /// <remarks>
-        ///     Automatically finds Sprites directories in:
-        ///     - Main project root (e.g., ProjectRoot/Sprites)
-        ///     - All installed packages with Sprites directories (e.g., Packages/com.ambilab.devui/Sprites)
+        ///     Automatically finds and pairs source and target directories for:
+        ///     - Main project (ProjectRoot/Sprites -> Assets/Resources/Sprites)
+        ///     - All installed packages (PackageRoot/Sprites -> PackageRoot/Resources/Sprites)
         ///     Supports packages imported via file:, git:, or registry protocols.
+        ///     Returns paired paths with package metadata for processing and reimport operations.
         /// </remarks>
-        /// <returns>A list of sprite path pairs for processing.</returns>
+        /// <returns>A list of SpritePathPair objects containing source/target paths and package info.</returns>
         [JetBrains.Annotations.NotNull]
         static List<SpritePathPair> DiscoverSpritePaths() {
             var pathPairs = new List<SpritePathPair>();
@@ -96,11 +97,11 @@ namespace Ambilab.Utils.Editor {
 
 
         /// <summary>
-        ///     Converts an absolute file system path to a Unity-relative asset path.
+        ///     Converts an absolute file system path to a Unity-relative asset path for use with AssetDatabase.
         /// </summary>
-        /// <param name="absolutePath">The absolute file system path.</param>
-        /// <param name="packageId">Optional package identifier (e.g., "com.ambilab.devui") for package paths.</param>
-        /// <returns>The Unity-relative asset path (e.g., "Assets/..." or "Packages/...").</returns>
+        /// <param name="absolutePath">The absolute file system path to convert.</param>
+        /// <param name="packageId">Optional package identifier (e.g., "com.ambilab.devui") for package-relative paths.</param>
+        /// <returns>A Unity-relative asset path ("Assets/..." for project files or "Packages/[packageId]/..." for package files).</returns>
         [JetBrains.Annotations.NotNull]
         static string ConvertToUnityPath([JetBrains.Annotations.NotNull] string absolutePath, [CanBeNull] string packageId = null) {
             // If this is a package path, construct the "Packages/" path
@@ -248,12 +249,12 @@ namespace Ambilab.Utils.Editor {
 
 
         /// <summary>
-        ///     Executes Aseprite with the given arguments and handles all error checking and logging.
+        ///     Executes Aseprite with given arguments and provides comprehensive error handling and logging.
         /// </summary>
-        /// <param name="ase">The aseprite file to process.</param>
-        /// <param name="arguments">Command-line arguments for Aseprite.</param>
-        /// <param name="processType">Type of processing (e.g., "animation", "slices") for logging.</param>
-        /// <returns>True if processing succeeded, false if it failed.</returns>
+        /// <param name="ase">The Aseprite file path to process.</param>
+        /// <param name="arguments">Command-line arguments to pass to Aseprite executable.</param>
+        /// <param name="processType">Process type identifier ("animation", "slices") for debug logging.</param>
+        /// <returns>True if Aseprite processed the file successfully, false if any errors occurred.</returns>
         static async Task<bool> RunAsepriteWithLoggingAsync([CanBeNull] string ase, [JetBrains.Annotations.NotNull] string arguments, [JetBrains.Annotations.NotNull] string processType) {
             string fn = Path.GetFileName(ase);
 
@@ -293,20 +294,18 @@ namespace Ambilab.Utils.Editor {
 
 
         /// <summary>
-        ///     Processes animated aseprite files using the {tag} placeholder for frame output.
+        ///     Processes animated Aseprite files into frame sequences using animation tags.
         /// </summary>
-        /// <param name="ase">The aseprite file to process.</param>
-        /// <param name="sourcePath">The source directory where PNG files will be generated (next to the .aseprite file).</param>
-        /// <returns>A task representing the asynchronous operation.</returns>
+        /// <param name="ase">The *-anim.aseprite file to process.</param>
+        /// <param name="sourcePath">The source directory for generated PNG frame sequences.</param>
+        /// <returns>A task representing the asynchronous processing operation.</returns>
         /// <remarks>
-        ///     Aseprite's {tag} placeholder automatically creates subdirectories based on animation tag names.
-        ///     For example, tag "Walk" creates Walk/Walk1.png, Walk/Walk2.png, etc.
+        ///     Uses Aseprite's {tag} placeholder to automatically organize frames:
+        ///     - Creates subdirectories for each animation tag
+        ///     - Generates numbered frames (e.g., Walk/Walk1.png, Walk/Walk2.png)
+        ///     - Preserves animation timing and frame order
+        ///     Only processes files ending in "-anim.aseprite"
         /// </remarks>
-        /// <example>
-        ///     <code lang="csharp">
-        ///     await ProcessAsepriteAnimationsAsync("Sprites/Player-anim.aseprite", "Sprites");
-        ///     </code>
-        /// </example>
         static async Task ProcessAsepriteAnimationsAsync([CanBeNull] string ase, [JetBrains.Annotations.NotNull] string sourcePath) {
             try {
                 // Output directly to source path - {tag} placeholder already includes directory structure
@@ -364,22 +363,22 @@ namespace Ambilab.Utils.Editor {
 
 
         /// <summary>
-        ///     Processes sliced aseprite files using the {slice} placeholder for sprite output.
-        ///     If no slices exist, treats the file as a flat document and outputs a single PNG.
+        ///     Processes Aseprite files with slices into individual sprite assets.
         /// </summary>
-        /// <param name="ase">The aseprite file to process.</param>
-        /// <param name="sourcePath">The source directory where PNG files will be generated (next to the .aseprite file).</param>
-        /// <returns>A task representing the asynchronous operation.</returns>
+        /// <param name="ase">The Aseprite file to process (non-animation file).</param>
+        /// <param name="sourcePath">The source directory for generated PNG sprites.</param>
+        /// <returns>A task representing the asynchronous processing operation.</returns>
         /// <remarks>
-        ///     Aseprite's {slice} placeholder automatically creates subdirectories based on slice names.
-        ///     For example, slice "DevUI/Button" creates DevUI/Button.png with automatic directory structure.
-        ///     Flat images (no slices) are placed in a subdirectory matching the source filename.
+        ///     Handles two output scenarios:
+        ///     1. Files with slices:
+        ///     - Uses {slice} placeholder to maintain slice hierarchy
+        ///     - Creates PNGs matching slice names and paths
+        ///     - Example: "DevUI/Button" slice creates "DevUI/Button.png"
+        ///     2. Files without slices:
+        ///     - Treats as flat image
+        ///     - Creates subdirectory matching source filename
+        ///     - Outputs single PNG with same name
         /// </remarks>
-        /// <example>
-        ///     <code lang="csharp">
-        ///     await ProcessAsepriteSlicesAsync("Sprites/UI.aseprite", "Sprites");
-        ///     </code>
-        /// </example>
         static async Task ProcessAsepriteSlicesAsync([CanBeNull] string ase, [JetBrains.Annotations.NotNull] string sourcePath) {
             try {
                 // Output directly to source path - {slice} placeholder already includes directory structure
@@ -403,15 +402,16 @@ namespace Ambilab.Utils.Editor {
 
 
         /// <summary>
-        ///     Processes all the Aseprite files in the specified sprite path.
+        ///     Processes all Aseprite files in a source directory, handling both animations and sliced sprites.
         /// </summary>
-        /// <param name="pathPair">The source and target paths for sprite processing.</param>
-        /// <returns>A task representing the asynchronous operation.</returns>
-        /// <example>
-        ///     <code lang="csharp">
-        ///     await ProcessInputPathAsync(new SpritePathPair(sourcePath, targetPath, "PackageName"));
-        ///     </code>
-        /// </example>
+        /// <param name="pathPair">Configuration object containing source/target paths and package metadata.</param>
+        /// <returns>A task representing the complete processing operation for this path pair.</returns>
+        /// <remarks>
+        ///     - Skips readonly directories (e.g., git-based packages)
+        ///     - Processes "*-anim.aseprite" files as animations
+        ///     - Processes other .aseprite files as sliced sprites
+        ///     - Uses package metadata for logging and path resolution
+        /// </remarks>
         static async Task ProcessInputPathAsync(SpritePathPair pathPair) {
             _workingPath = pathPair.SourcePath;
 

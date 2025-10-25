@@ -56,9 +56,6 @@ namespace Ambilab.Utils.Editor {
         ///     This method is called once the Unity Editor has loaded to ensure that the menu item correctly reflects
         ///     the current configuration of the “Play In Background” setting.
         /// </remarks>
-        /// <returns>
-        ///     This method doesn't return a value.
-        /// </returns>
         static void InitMenu() {
             Menu.SetChecked(Item, Application.runInBackground);
         }

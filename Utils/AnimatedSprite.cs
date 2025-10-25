@@ -11,11 +11,14 @@ namespace Ambilab.Utils {
 
 
     /// <summary>
-    ///     A sprite that can be animated, supporting various play modes and frame-based animation.
+    ///     A sprite that can be animated with support for various playback modes and frame-based animations.
     /// </summary>
     /// <remarks>
-    ///     This class manages sprite animations with features like looping, ping-pong, and one-time playback.
-    ///     It handles frame timing and provides methods for rendering and updating the animation state.
+    ///     Manages frame-based sprite animations with features including:
+    ///     - Multiple playback modes (loop, ping-pong, one-time)
+    ///     - Frame-based timing control
+    ///     - Position and rotation-based rendering
+    ///     - Animation state management
     /// </remarks>
     public sealed class AnimatedSprite {
 
@@ -168,6 +171,16 @@ namespace Ambilab.Utils {
         }
 
 
+        /// <summary>
+        ///     Decrements the current frame index and updates the ping-pong direction.
+        /// </summary>
+        /// <returns>
+        ///     The decremented frame index. If already at frame 0, returns 0 without decrementing.
+        /// </returns>
+        /// <remarks>
+        ///     Used in ping-pong animation mode to handle backward animation movement.
+        ///     Sets the ping-pong direction to forward after decrementing.
+        /// </remarks>
         int DecrementFrame() {
             if (frameIdx > 0)
                 frameIdx--;
@@ -282,8 +295,11 @@ namespace Ambilab.Utils {
 
 
     /// <summary>
-    ///     The play mode of the animation.
+    ///     Defines the available playback modes for animated sprites.
     /// </summary>
+    /// <remarks>
+    ///     Controls how the animation sequence behaves when reaching the end of its frames.
+    /// </remarks>
     enum AnimatedSpritePlayMode {
 
 
@@ -312,11 +328,11 @@ namespace Ambilab.Utils {
 
 
     /// <summary>
-    ///     A frame of an animated sprite.
+    ///     Represents a single frame in an animated sprite sequence.
     /// </summary>
     /// <remarks>
-    ///     This struct represents a single frame in an animation sequence,
-    ///     containing both the sprite to display and its duration.
+    ///     Contains the sprite identifier and duration information for a single animation frame.
+    ///     Used by AnimatedSprite to manage frame-by-frame animations.
     /// </remarks>
     readonly struct AnimatedSpriteFrame {
 

@@ -7,11 +7,11 @@ namespace Ambilab.Utils {
 
 
     /// <summary>
-    ///     Provides game constants related to timing and frame-based calculations.
+    ///     Provides game constants for frame-based timing calculations.
     /// </summary>
     /// <remarks>
-    ///     This static class defines various time-related constants used throughout the game.
-    ///     All values are based on a fixed frame rate of 60 FPS.
+    ///     This static class defines time-related constants based on a fixed 60 FPS rate.
+    ///     Constants are provided in ticks, where each tick represents 1/60th of a second.
     /// </remarks>
     public static class Timing {
 
@@ -23,19 +23,13 @@ namespace Ambilab.Utils {
         public const int FPS = 60;
 
         /// <summary>
-        ///     Ticks equivalent to 0.0334 seconds (approximately 2 frames).
+        ///     Ticks equivalent to 0.0334 seconds (2 frames at 60 FPS).
         /// </summary>
-        /// <remarks>
-        ///     Note: Due to rounding, this may not be exactly two frames.
-        /// </remarks>
         internal const ulong Ticks2 = (ulong)(FPS * 0.0334f);
 
         /// <summary>
-        ///     Ticks equivalent to 0.0667 seconds (approximately 4 frames).
+        ///     Ticks equivalent to 0.0667 seconds (4 frames at 60 FPS).
         /// </summary>
-        /// <remarks>
-        ///     Note: Due to rounding, this may not be exactly four frames.
-        /// </remarks>
         internal const ulong Ticks4 = (ulong)(FPS * 0.0667f);
 
         /// <summary>
