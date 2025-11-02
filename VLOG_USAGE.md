@@ -300,9 +300,7 @@ public bool Initialize() {
 }
 ```
 
-### Full Setup (Dobromil Vajgl Example)
-
-See `project-dobromil-vajgl/Assets/Scripts/Core.cs` and `VL.cs` for a complete implementation with multiple categories.
+### Full Setup
 
 ## Technical Details
 
