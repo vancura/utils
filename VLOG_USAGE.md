@@ -300,7 +300,9 @@ public bool Initialize() {
 }
 ```
 
-### Full Setup
+### Full Setup (Gustav Example)
+
+See `project-gustav/Assets/Scripts/Core.cs` and `VL.cs` for a complete implementation with multiple categories.
 
 ## Technical Details
 
